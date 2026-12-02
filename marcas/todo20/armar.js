@@ -29,6 +29,7 @@ const copiar = (de, a = de) => fs.cpSync(path.join(RAIZ, de), path.join(SALIDA, 
 ["fotos", "img", "productos.js", "ajustes.js", "tienda.js", "estilos.css", "admin.js", "admin.css"]
   .filter(f => fs.existsSync(path.join(RAIZ, f))).forEach(f => copiar(f));
 fs.copyFileSync(path.join(AQUI, "todo20.css"), path.join(SALIDA, "todo20.css"));
+fs.copyFileSync(path.join(AQUI, "todo20.js"), path.join(SALIDA, "todo20.js"));
 fs.copyFileSync(path.join(AQUI, "logo-todo20.png"), path.join(SALIDA, "img", "logo-todo20.png"));
 if (fs.existsSync(path.join(AQUI, "compartir-todo20.jpg"))) fs.copyFileSync(path.join(AQUI, "compartir-todo20.jpg"), path.join(SALIDA, "img", "compartir-todo20.jpg"));
 
@@ -42,7 +43,7 @@ function reemplazar(html, pares) {
 }
 const marcaScript = `<script>window.MARCA=${JSON.stringify(MARCA)};</script>`;
 const despuesProductos = `<script>CATALOGO.local=Object.assign({},CATALOGO.local,{direccion:${JSON.stringify(DIRECCION)}});</script>`;
-const fuentes = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Work+Sans:wght@400;500;600;700;800&display=swap">`;
+const fuentes = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap">`;
 const DESC = "Todo20 Calzados, Ramos Mejía: botas, zapatillas, sandalias y suecos a precio de local. Pagá con Mercado Pago o transferencia y recibilo en todo el país, o retiralo por Av. de Mayo 1614.";
 const ldjson = JSON.stringify({
   "@context": "https://schema.org", "@type": "ShoeStore", name: "Todo20 Calzados", url: SITIO + "/",
@@ -74,6 +75,7 @@ html = reemplazar(html, [
   ['<img src="img/isotipo.svg" alt="" width="44" height="44">', '<img src="img/logo-todo20.png" alt="" width="44" height="44">'],
   // textos
   ["<h1>Pisá <em>fuerte.</em></h1>", "<h1>Todo lo que <em>pisás.</em></h1>"],
+  ['<div class="wrap">\n        <div class="hero-txt">', '<div class="t20-gigante" aria-hidden="true"><span class="calado">Todo</span><span class="solido">20<span class="sello"><img src="img/logo-todo20.png" alt=""></span></span></div>\n      <div class="wrap">\n        <div class="hero-txt">'],
   [/<span>Pisá fuerte<\/span>/g, "<span>Todo lo que pisás</span>"],
   [/<i>♛<\/i>/g, "<i>●</i>"],
   [/<span class="hueco">Calzado con actitud<\/span>/g, '<span class="hueco">Precio de local</span>'],
@@ -83,6 +85,11 @@ html = reemplazar(html, [
   [/https:\/\/nacireinacalzados\.com/g, SITIO],
   [/Nací Reina Calzados/g, "Todo20 Calzados"],
   [/Nací Reina/g, "Todo20"],
+]);
+// cinta transportadora de calzado al final de la portada (la llena todo20.js) y su script
+html = reemplazar(html, [
+  [/(<div class="puntos" id="heroPuntos"[^>]*><\/div>\s*<\/div>\s*<\/div>)/, '$1\n      <div class="t20-cinta" aria-label="Novedades"><div class="t20-pista"></div></div>'],
+  ['<script src="tienda.js"></script>', '<script src="tienda.js"></script>\n<script src="todo20.js"></script>'],
 ]);
 fs.writeFileSync(path.join(SALIDA, "index.html"), html);
 

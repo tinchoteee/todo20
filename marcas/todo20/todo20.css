@@ -1,108 +1,157 @@
 /* =========================================================
-   TODO20 CALZADOS — diseño propio sobre la base de la tienda
-   Naranja, negro y blanco (como el local y su logo), letra con serifa fuerte como la del logo,
-   esquinas rectas, bordes negros y sombras corridas en naranja. Se carga después de estilos.css.
+   TODO20 CALZADOS — "vidriera de noche"
+   Tienda oscura con neón naranja: letras gigantes caladas, una cinta transportadora de calzado en la portada,
+   tarjetas como etiquetas de precio colgadas, cursor-linterna y números de vidriera (N°001...).
+   Se carga después de estilos.css (los colores base se invierten: fondo oscuro, texto claro).
    ========================================================= */
 :root{
-  --rosa:#F26A0F;          /* acento principal (naranja) */
-  --rosa-osc:#C94E00;
-  --rosa-suave:#FFE8D6;
-  --crema:#FFF7F0;
-  --gris:#F4F1EE;
-  --tinta:#111111;
-  --tinta-2:#5E544D;
-  --borde:#E4DCD5;
-  --display:"Playfair Display", Georgia, serif;
-  --body:"Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --sombra:5px 5px 0 #F26A0F;
+  color-scheme: dark;
+  --rosa:#FF6B00;          /* acento: naranja neón */
+  --rosa-osc:#FF8A33;
+  --rosa-suave:#2a1a0e;
+  --crema:#151515;
+  --gris:#1b1b1b;
+  --blanco:#0d0d0d;        /* "blanco" = fondo */
+  --tinta:#F3EEE8;         /* "tinta" = texto */
+  --tinta-2:#A89F97;
+  --borde:#2e2e2e;
+  --display:"Anton", "Bebas Neue", Impact, sans-serif;
+  --body:"Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --neon:0 0 18px rgba(255,107,0,.55), 0 0 2px rgba(255,107,0,.9);
 }
-h1,h2{font-weight:900;letter-spacing:-.02em}
+html{background:#0d0d0d}
+body{background:#0d0d0d;color:var(--tinta)}
+h1,h2{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.01em;line-height:.95}
+::selection{background:var(--rosa);color:#0d0d0d}
 
-/* Botones rectos, negros, con sombra naranja corrida */
-.btn{border-radius:0;text-transform:uppercase;letter-spacing:.06em;font-size:14px;font-weight:800}
-.btn-rosa,.btn-negro{background:var(--tinta);color:#fff;box-shadow:var(--sombra);transition:transform .15s,box-shadow .15s}
-.btn-rosa:hover,.btn-negro:hover{background:var(--tinta);transform:translate(2px,2px);box-shadow:3px 3px 0 var(--rosa)}
+/* Botones: rectos, naranja neón, texto negro */
+.btn{border-radius:0;text-transform:uppercase;letter-spacing:.12em;font-size:13px;font-weight:700}
+.btn-rosa,.btn-negro{background:var(--rosa);color:#0d0d0d;box-shadow:var(--neon);transition:transform .2s,box-shadow .2s,background .2s}
+.btn-rosa:hover,.btn-negro:hover{background:#fff;color:#0d0d0d;transform:translateY(-2px)}
 .btn-rosa::after{display:none}
-.btn-borde{border-radius:0;border:2px solid var(--tinta)}
+.btn-borde{border-radius:0;background:transparent;border:1.5px solid var(--tinta);color:var(--tinta)}
+.btn-borde:hover{border-color:var(--rosa);color:var(--rosa)}
+.btn-wa{border-radius:0;background:transparent}
 .btn-mp{border-radius:0}
-.in{border-radius:0!important}
+.in{border-radius:0!important;background:#151515!important;color:var(--tinta)!important;border-color:#333!important}
+.in::placeholder{color:#7d746d}
 
-/* Franja de arriba */
-.aviso{background:var(--rosa);color:#111;font-weight:600}
-.aviso b{color:#fff}
+/* Franja de arriba: ticker naranja */
+.aviso{background:var(--rosa);color:#0d0d0d;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
+.aviso b{color:#0d0d0d;text-decoration:underline}
 
-/* Encabezado: negro, logo + nombre a la izquierda, categorías al medio, lupa y carrito a la derecha */
-header.top{background:#111;border-bottom:3px solid var(--rosa);color:#fff}
-.top .wrap{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px 18px;min-height:72px}
-.top .logo-t20{grid-column:1;grid-row:1;display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
-.top .logo-t20 img{height:52px;width:52px;border-radius:50%;background:#fff}
-.logo-t20-txt{font-family:var(--display);font-weight:900;font-size:24px;line-height:.9;letter-spacing:.02em}
-.logo-t20-txt b{color:var(--rosa)}
-.logo-t20-txt small{display:block;font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:.35em;text-transform:uppercase;color:#cfc6bf;margin-top:4px}
-.top .nav{grid-column:2;grid-row:1;justify-content:center;padding:0}
-.top .nav a{color:#fff;border-radius:0;text-transform:uppercase;font-size:13px;letter-spacing:.08em;padding:8px 10px;border-bottom:2px solid transparent}
-.top .nav a:hover,.top .nav a[aria-current="true"]{background:none;border-bottom-color:var(--rosa);color:var(--rosa)}
+/* Encabezado: barra negra fina; logo + nombre a la izquierda, categorías al medio, lupa y carrito a la derecha */
+header.top{background:rgba(13,13,13,.92);backdrop-filter:blur(8px);border-bottom:1px solid #262626}
+.top .wrap{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px 18px;min-height:70px}
+.top .logo-t20{grid-column:1;grid-row:1;display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--tinta)}
+.top .logo-t20 img{height:46px;width:46px;border-radius:50%;background:#fff;animation:t20gira 18s linear infinite}
+.logo-t20-txt{font-family:var(--display);font-size:28px;line-height:.85;letter-spacing:.03em}
+.logo-t20-txt b{color:var(--rosa);font-weight:400;text-shadow:var(--neon)}
+.logo-t20-txt small{display:block;font-family:var(--body);font-size:9px;font-weight:700;letter-spacing:.5em;text-transform:uppercase;color:var(--tinta-2);margin-top:4px}
+.top .nav{grid-column:2;grid-row:1;justify-content:center;padding:0;counter-reset:cat}
+.top .nav a{color:var(--tinta);border-radius:0;text-transform:uppercase;font-size:12px;letter-spacing:.12em;padding:8px 10px;counter-increment:cat}
+.top .nav a::before{content:"0" counter(cat);color:var(--rosa);font-size:10px;margin-right:6px;vertical-align:super}
+.top .nav a:hover,.top .nav a[aria-current="true"]{background:none;color:var(--rosa)}
 .top .btn-buscar{grid-column:3;grid-row:1}
 .top #abrirCarrito{grid-column:4;grid-row:1}
-.btn-carrito{background:#222;color:#fff;border-radius:0}
-.btn-carrito:hover{background:var(--rosa);color:#111}
-.btn-carrito .c{background:var(--rosa);color:#111;border-radius:0}
+.btn-carrito{background:transparent;color:var(--tinta);border:1px solid #333;border-radius:0}
+.btn-carrito:hover{background:var(--rosa);color:#0d0d0d;border-color:var(--rosa)}
+.btn-carrito .c{background:var(--rosa);color:#0d0d0d;border-radius:0}
 @media (max-width:760px){
-  .top .wrap{grid-template-columns:1fr auto auto;min-height:62px}
-  .top .logo-t20 img{height:44px;width:44px}
-  .logo-t20-txt{font-size:20px}
+  .top .wrap{grid-template-columns:1fr auto auto;min-height:60px}
+  .top .logo-t20 img{height:40px;width:40px}
+  .logo-t20-txt{font-size:24px}
   .top .btn-buscar{grid-column:2} .top #abrirCarrito{grid-column:3}
 }
 
-/* Portada: foto en blanco y negro con el naranja encima, texto grande negro/blanco y el logo redondo */
-.hero{background:var(--rosa)}
-.hero::before{display:none}
-.hero-fotos img{filter:grayscale(1) contrast(1.08)}
-.hero-fotos::after{background:linear-gradient(90deg,rgba(242,106,15,.96) 0%,rgba(242,106,15,.86) 48%,rgba(17,17,17,.35) 100%)}
-.hero h1{color:#111;font-size:clamp(44px,7.5vw,84px);line-height:.95}
-.hero h1 em{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff;animation:none;font-style:italic}
-.hero p{color:#111;font-weight:500}
-.hero .btn-rosa{background:#111;box-shadow:5px 5px 0 #fff}
-.hero-logo{background:transparent;padding:0;box-shadow:none;border-radius:50%;transform:none;width:230px;animation:t20gira 24s linear infinite}
-.hero-logo img{border-radius:50%;box-shadow:0 18px 40px rgba(0,0,0,.35);border:6px solid #fff}
+/* ---------- Portada: letras gigantes + cinta transportadora de calzado ---------- */
+.hero{background:#0d0d0d;padding:0;min-height:0;overflow:hidden;border-bottom:1px solid #262626}
+.hero::before,.hero::after{display:none}
+.hero-fotos{display:none}
+.hero .wrap{position:relative;z-index:3;padding-block:26px 30px;grid-template-columns:1fr!important}
+.hero-logo{display:none}
+.t20-gigante{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:2vw;padding:3vw 16px 0;
+  font-family:var(--display);font-size:clamp(96px,23vw,330px);line-height:.82;text-transform:uppercase;user-select:none;white-space:nowrap}
+.t20-gigante .calado{color:transparent;-webkit-text-stroke:2px var(--tinta);transition:-webkit-text-stroke-color .3s}
+.t20-gigante .solido{color:var(--rosa);text-shadow:var(--neon);position:relative}
+.t20-gigante .sello{position:absolute;right:-.12em;top:-.08em;width:.42em;height:.42em;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 4px #0d0d0d,0 0 30px rgba(255,107,0,.6);animation:t20gira 14s linear infinite}
+.t20-gigante .sello img{width:100%;height:100%;border-radius:50%}
 @keyframes t20gira{to{transform:rotate(360deg)}}
-.promo b{color:#111}
-.promo b em{color:#fff}
-.promo span{color:#111}
-.puntos button{background:rgba(17,17,17,.35)}
-.puntos button[aria-pressed="true"]{background:#111}
-@media (min-width:761px){ .hero{min-height:360px} .hero-logo{width:210px} }
+.hero-txt{display:grid;grid-template-columns:1fr auto;align-items:end;gap:14px 30px}
+.hero h1{font-size:clamp(30px,4vw,54px);color:var(--tinta);grid-column:1}
+.hero h1 em{font-style:normal;color:var(--rosa);background:none;-webkit-background-clip:initial;background-clip:initial;animation:none}
+.hero p{grid-column:1;color:var(--tinta-2);font-size:16px;max-width:52ch}
+.hero .btn-rosa{grid-column:2;grid-row:1/3;align-self:center;padding:18px 30px}
+.hero-promo{margin-top:8px;border-top:1px solid #262626;padding-top:14px}
+.promo b{color:var(--tinta);font-family:var(--display);text-transform:uppercase;font-size:clamp(22px,3vw,34px)}
+.promo b em{color:var(--rosa)}
+.promo span{color:var(--tinta-2)}
+.puntos button{background:#333;border-radius:0}
+.puntos button[aria-pressed="true"]{background:var(--rosa)}
+/* la cinta */
+.t20-cinta{position:relative;z-index:2;overflow:hidden;padding:18px 0 26px;transform:rotate(-2deg);margin:4px -20px 0;
+  background:linear-gradient(#0d0d0d,#0d0d0d) padding-box;border-block:2px solid var(--rosa);box-shadow:var(--neon)}
+.t20-pista{display:flex;gap:18px;width:max-content;animation:t20cinta 60s linear infinite}
+.t20-cinta:hover .t20-pista{animation-play-state:paused}
+.t20-item{flex:none;width:190px;text-decoration:none;color:var(--tinta);position:relative}
+.t20-item img{width:190px;height:190px;object-fit:cover;background:#fff;transition:transform .3s}
+.t20-item:hover img{transform:translateY(-6px) rotate(-2deg)}
+.t20-item span{position:absolute;left:8px;bottom:8px;background:var(--rosa);color:#0d0d0d;font-weight:800;font-size:14px;padding:4px 10px}
+@keyframes t20cinta{to{transform:translateX(-50%)}}
+@media (max-width:760px){
+  .hero-txt{grid-template-columns:1fr}
+  .hero .btn-rosa{grid-column:1;grid-row:auto;justify-self:start}
+  .t20-item{width:140px} .t20-item img{width:140px;height:140px}
+  .t20-gigante .calado{-webkit-text-stroke-width:1.5px}
+}
 
-/* Catálogo: tarjetas rectas con borde negro y sombra naranja al pasar */
-.card .foto{border-radius:0;border:2px solid #111;background:#fff}
-.card:hover .foto{box-shadow:var(--sombra)}
-.card .tag{border-radius:0;background:#111;color:#fff;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
-.card h3{font-weight:700}
-.card .precio{color:var(--rosa-osc);font-size:19px;font-weight:800}
-.cats button,.cats a{border-radius:0!important;text-transform:uppercase;letter-spacing:.05em;font-size:13px}
-.ventaja{border-radius:0;border:2px solid #111;box-shadow:var(--sombra)}
-.ventaja .ic{border-radius:0;background:var(--rosa);color:#111}
-.card-l{border-radius:0;border:2px solid #111}
-#catalogo h2,.bloque h2{text-transform:none}
-#catalogo h2::after{content:"";display:block;width:64px;height:6px;background:var(--rosa);margin-top:10px}
+/* ---------- Catálogo: etiquetas de precio colgadas ---------- */
+#catalogo h2{font-size:clamp(40px,6vw,72px)}
+#catalogo h2::after{content:" ●";color:var(--rosa);text-shadow:var(--neon)}
+.grilla{counter-reset:prod}
+.card{counter-increment:prod;background:#151515;border:1px solid #262626;padding:10px 10px 14px;position:relative;transition:transform .25s,border-color .25s,box-shadow .25s}
+.card::before{content:"N°" counter(prod, decimal-leading-zero);position:absolute;top:14px;right:16px;z-index:3;font-family:var(--display);font-size:20px;color:#0d0d0d;opacity:.55}
+.card:hover{border-color:var(--rosa);box-shadow:var(--neon);transform:translateY(-4px)}
+.card .foto{border-radius:0;background:#fff}
+.card h3{font-weight:600;color:var(--tinta);font-size:15px}
+.card .meta{color:var(--tinta-2)}
+.card .precio{align-self:flex-start;position:relative;background:var(--rosa);color:#0d0d0d;font-weight:800;font-size:17px;padding:5px 14px 5px 22px;
+  clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%);transform:rotate(-3deg);margin-top:2px}
+.card .precio::before{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#151515}
+.card .tag{border-radius:0;background:#0d0d0d;color:var(--rosa);text-transform:uppercase;letter-spacing:.1em;font-size:10px;border:1px solid var(--rosa)}
+.card .puntos i{box-shadow:0 0 0 1px #444}
+.cats{gap:6px}
+.cats button,.cats a{border-radius:0!important;text-transform:uppercase;letter-spacing:.1em;font-size:12px;background:transparent!important;color:var(--tinta)!important;border:1px solid #333!important}
+.cats [aria-pressed="true"],.cats .on{background:var(--rosa)!important;color:#0d0d0d!important;border-color:var(--rosa)!important}
+.filas .fila-tit,.fila-cab{color:var(--tinta)}
 
-/* Cintas gigantes y manifiesto con los colores del local */
-.cinta-xl.rosa{background:var(--rosa);color:#111;box-shadow:none}
-.cinta-xl.negra{background:#111;color:var(--rosa)}
-.manifiesto{background:#111}
-.manifiesto em{color:var(--rosa)}
+/* Ventajas, cintas y manifiesto */
+.ventaja{border-radius:0;background:#151515;border:1px solid #262626;box-shadow:none}
+.ventaja .ic{border-radius:0;background:var(--rosa);color:#0d0d0d}
+.cinta-xl.rosa{background:var(--rosa);color:#0d0d0d;box-shadow:var(--neon);border-color:#0d0d0d}
+.cinta-xl.negra{background:#0d0d0d;color:var(--rosa);border-color:var(--rosa)}
+.cinta-xl .hueco{-webkit-text-stroke-color:currentColor}
+.manifiesto{background:#0d0d0d;border-block:1px solid #262626}
+.manifiesto em{color:var(--rosa);text-shadow:var(--neon)}
+.card-l{border-radius:0;background:#151515;border:1px solid #262626}
+details{border-color:#262626!important}
 
-/* Página de producto y carrito */
-.foto-grande{border-radius:0!important;border:2px solid #111}
-.miniaturas button{border-radius:0!important}
-.talles button,.colores button{border-radius:0!important}
+/* Producto, carrito y checkout sobre fondo oscuro */
+.foto-grande{border-radius:0!important;background:#fff!important}
+.miniaturas button{border-radius:0!important;background:#fff!important}
+.talles button,.colores button,.talle,.chip{border-radius:0!important}
+.resumen,.paso,.panel,#panel,.calc,.caja{background:#151515!important;border-color:#262626!important;color:var(--tinta)}
+.datos-transf{background:#1b1b1b!important}
 
-/* Pie, intro y detalles */
-footer{background:#111;border-top:6px solid var(--rosa)}
+/* Pie, intro y cursor-linterna */
+footer{background:#080808;border-top:2px solid var(--rosa)}
 .pie-marca img{border-radius:50%;background:#fff}
-.intro{background:#111}
-.intro-logo{background:transparent;padding:0;box-shadow:0 0 0 8px var(--rosa);border-radius:50%;overflow:hidden;width:min(220px,52vw)}
+.intro{background:#0d0d0d}
+.intro-logo{background:transparent;padding:0;box-shadow:0 0 0 6px var(--rosa),0 0 60px rgba(255,107,0,.6);border-radius:50%;overflow:hidden;width:min(200px,50vw)}
 .intro-logo img{border-radius:50%}
-.avance i{background:var(--rosa)}
+.avance i{background:var(--rosa);box-shadow:var(--neon)}
 .cursor{display:none!important}
-body{cursor:auto!important}
+.t20-linterna{position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(260px circle at var(--lx,50%) var(--ly,-30%),rgba(255,107,0,.12),transparent 70%)}
+@media (prefers-reduced-motion:reduce){ .t20-pista,.t20-gigante .sello,.top .logo-t20 img{animation:none} .t20-linterna{display:none} }
