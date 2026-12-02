@@ -829,7 +829,8 @@ document.querySelectorAll("[data-gratis]").forEach(el => { el.textContent = ENVI
   if (!estado) return;
   history.replaceState(null, "", location.pathname);
   const ult = leer("nacireina-ultimo-pedido", null);
-  const lista = ult ? `<ul>${ult.lineas.map(l => `<li>${esc(l)}</li>`).join("")}</ul><p style="margin:0"><b>Total: ${pesos(ult.total)}</b><br>${esc(ult.entrega)}</p>` : "";
+  const items = ult ? `<ul>${ult.lineas.map(l => `<li>${esc(l)}</li>`).join("")}</ul><p style="margin:0"><b>Total: ${pesos(ult.total)}</b>` : "";
+  const lista = ult ? `${items}<br>${esc(ult.entrega)}</p>` : "";
   let tit, cuerpo;
   if (estado === "aprobado" || estado === "pendiente") {
     carrito = []; escribir("nacireina-carrito", carrito);
@@ -837,11 +838,19 @@ document.querySelectorAll("[data-gratis]").forEach(el => { el.textContent = ENVI
   if (estado === "aprobado") {
     tit = "¡Gracias por tu compra!";
     if (ult) medir("Purchase", { value: ult.total, content_type: "product" }, ult.numero);
-    cuerpo = `<img class="isotipo-grande" src="img/isotipo.svg" alt="" style="margin:0"><p style="margin:0">Recibimos tu pago${ult ? ` del pedido <b>${esc(ult.numero)}</b>` : ""}. ${ult && ult.local ? "Te avisamos por WhatsApp cuando esté listo para retirar." : "Te avisamos por WhatsApp cuando lo despachemos, con el número de seguimiento."}</p>${lista}`;
+    cuerpo = `<img class="isotipo-grande" src="img/isotipo.svg" alt="" style="margin:0"><p style="margin:0">Recibimos tu pago${ult ? ` del pedido <b>${esc(ult.numero)}</b>` : ""}.</p>`;
+    if (ult) {
+      const pasos = ult.local
+        ? ["Preparamos tu pedido.", "Te avisamos por WhatsApp cuando esté listo.", "Lo retirás en el local con tu número de pedido."]
+        : ["Preparamos tu pedido y lo despachamos.", "Te mandamos el número de seguimiento por WhatsApp.", "Lo recibís en la dirección o la sucursal que elegiste."];
+      cuerpo += `<div class="gracias-llega"><b>${ult.local ? "Retiro" : "Entrega"}</b><span>${esc(ult.entrega)}</span></div>`
+        + `<ol class="gracias-pasos">${pasos.map(x => `<li>${x}</li>`).join("")}</ol>${items}</p>`;
+    }
     if (WHATSAPP && ult) {
       const t = `¡Hola Nací Reina! Ya pagué el pedido ${ult.numero}:\n\n${ult.lineas.map(l => "• " + l).join("\n")}\n\nTotal: ${pesos(ult.total)}\nNombre: ${ult.cliente.nombre}\nEntrega: ${ult.entrega}`;
-      cuerpo += `<a class="btn btn-wa lleno" href="${wa(t)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>`;
+      cuerpo += `<a class="btn btn-wa lleno" href="${wa(t)}" target="_blank" rel="noopener">¿Dudas con tu pedido? Escribinos por WhatsApp</a>`;
     }
+    cuerpo += `<a class="btn btn-ig" href="https://www.instagram.com/nacireinacalzados/" target="_blank" rel="noopener">Seguinos en Instagram</a>`;
   } else if (estado === "pendiente") {
     tit = "Tu pago está en proceso";
     cuerpo = `<p style="margin:0">Mercado Pago todavía está procesando el pago${ult ? ` del pedido <b>${esc(ult.numero)}</b>` : ""}. Cuando se apruebe, te contactamos.</p>${lista}`;
