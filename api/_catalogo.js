@@ -1,4 +1,5 @@
 // Catálogo "vivo": productos.js + los cambios del editor (precios y agotados) guardados en la base de datos.
+const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const aplicarAjustes = require("../ajustes.js");
 const db = require("./_db.js");
@@ -11,18 +12,18 @@ const AUMENTOS = [{ id: "2026-09-29-10", porcentaje: 10 }];
 async function aplicarAumentos() {
   if (!db.hayDB()) return;
   for (const au of AUMENTOS) {
-    if (!(await db.guardarSiNoExiste(`nacireina:aumento:${au.id}`, { fecha: new Date().toISOString() }))) continue;
+    if (!(await db.guardarSiNoExiste(`${M.pre}aumento:${au.id}`, { fecha: new Date().toISOString() }))) continue;
     try {
-      const aj = await db.leer("nacireina:ajustes", {}) || {};
+      const aj = await db.leer(M.pre + "ajustes", {}) || {};
       const sube = n => Math.round(n * (100 + au.porcentaje) / 100);
       for (const p of Object.values(aj.productos || {})) {
         if (p.precio > 0) p.precio = sube(p.precio);
         for (const c of Object.values(p.colores || {})) if (c.precio > 0) c.precio = sube(c.precio);
       }
-      await db.guardar("nacireina:ajustes", aj);
+      await db.guardar(M.pre + "ajustes", aj);
       console.log("Aumento aplicado a los precios del editor", au.id);
     } catch (e) {
-      await db.comando("DEL", `nacireina:aumento:${au.id}`).catch(() => {});   // se reintenta la próxima vez
+      await db.comando("DEL", `${M.pre}aumento:${au.id}`).catch(() => {});   // se reintenta la próxima vez
       throw e;
     }
   }
@@ -32,7 +33,7 @@ async function aplicarAumentos() {
 async function leerAjustes() {
   let ajustes = {}, pares = {};
   try { await aplicarAumentos(); } catch (e) { console.error("No se pudo aplicar el aumento", e.message); }
-  try { ajustes = await db.leer("nacireina:ajustes", {}) || {}; }
+  try { ajustes = await db.leer(M.pre + "ajustes", {}) || {}; }
   catch (e) { console.error("No se pudieron leer los ajustes", e.message); }
   try { pares = await db.leerPares(); }
   catch (e) { console.error("No se pudieron leer los pares", e.message); }
@@ -41,7 +42,7 @@ async function leerAjustes() {
 
 async function productosActuales() {
   if (cache && Date.now() < cacheHasta) return cache;
-  cache = aplicarAjustes(CATALOGO.productos, await leerAjustes());
+  cache = aplicarAjustes(CATALOGO.productos.filter(M.vende), await leerAjustes());   // sin los que esta marca no vende
   cacheHasta = Date.now() + 5000;
   return cache;
 }

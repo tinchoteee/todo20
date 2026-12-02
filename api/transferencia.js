@@ -2,6 +2,7 @@
 // No cobra nada: guarda el pedido como "esperando transferencia", reserva los pares y le muestra al cliente
 // los datos de la cuenta. Cuando el dueño ve la plata, lo pasa a "Pagado" desde el editor (ahí se crea el envío).
 // Variables de entorno en Vercel: TRANSFERENCIA_ALIAS y/o TRANSFERENCIA_CBU, y TRANSFERENCIA_TITULAR.
+const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const db = require("./_db.js");
 const { armarPedido, leerBody, baseDe } = require("./_pedido.js");
@@ -21,8 +22,8 @@ module.exports = async function handler(req, res) {
 
   // Máximo 5 pedidos por transferencia por hora desde la misma conexión (para que nadie reserve todo el stock)
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "sin-ip";
-  const n = await db.comando("INCR", "nacireina:transf:" + ip);
-  if (n === 1) await db.comando("EXPIRE", "nacireina:transf:" + ip, 3600);
+  const n = await db.comando("INCR", M.pre + "transf:" + ip);
+  if (n === 1) await db.comando("EXPIRE", M.pre + "transf:" + ip, 3600);
   if (n > 5) return res.status(429).json({ error: "Hiciste varios pedidos seguidos. Escribinos por WhatsApp y te ayudamos." });
 
   let pedido;
@@ -68,7 +69,7 @@ module.exports = async function handler(req, res) {
     if (process.env.RESEND_FROM && c.email && cuenta) {
       await mandarEmail({
         para: c.email, clave: `transf-cliente-${pedido.numero}`,
-        asunto: `Tu pedido ${pedido.numero} en Nací Reina: datos para transferir`,
+        asunto: `Tu pedido ${pedido.numero} en ${M.nombre}: datos para transferir`,
         html: `<h2>¡Gracias, ${esc(String(c.nombre || "").split(" ")[0])}!</h2>
           <p>Tu pedido <b>${esc(pedido.numero)}</b> quedó reservado. Para confirmarlo, transferí <b>${pesos(pedido.total)}</b> a:</p>
           <p>${cuenta.alias ? `Alias: <b>${esc(cuenta.alias)}</b><br>` : ""}${cuenta.cbu ? `CBU/CVU: <b>${esc(cuenta.cbu)}</b><br>` : ""}${cuenta.titular ? `Titular: ${esc(cuenta.titular)}<br>` : ""}${cuenta.banco ? `Banco: ${esc(cuenta.banco)}` : ""}</p>

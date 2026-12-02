@@ -1,0 +1,97 @@
+// Arma la tienda de TODO20 CALZADOS a partir de la de Nací Reina (mismo catálogo, mismo carrito y cobro,
+// otro diseño y otros textos). Lo corre Vercel en el proyecto de Todo20:
+//   Build Command:     node marcas/todo20/armar.js
+//   Output Directory:  salida-todo20
+// Variables del proyecto de Todo20 en Vercel: MARCA=todo20 (las funciones de api/ usan otro prefijo en la base de datos)
+// y SITIO_URL (ej. https://todo20calzados.com). Los productos que Todo20 no vende van en productos.js → excluirEn.todo20.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+
+const RAIZ = path.join(__dirname, "..", "..");
+const SALIDA = path.join(RAIZ, "salida-todo20");
+const AQUI = __dirname;
+const SITIO = (process.env.SITIO_URL || "https://todo20calzados.vercel.app").replace(/\/+$/, "");
+const DIRECCION = process.env.DIRECCION || "Av. de Mayo 1614, Ramos Mejía";
+const INSTAGRAM = "https://www.instagram.com/todo20calzados.rm/";
+const WHATSAPP = process.env.WHATSAPP_TODO20 || "";   // vacío = el mismo número de productos.js
+
+const MARCA = {
+  id: "todo20", nombre: "Todo20", nombreLargo: "Todo20 Calzados", efectos3d: false,
+  simbolos: ["●", "★", "✦", "●", "♥"], colores: ["#F26A0F", "#111111"], emoji: "🧡",
+  ...(WHATSAPP ? { whatsapp: WHATSAPP } : {})
+};
+
+// ---------- copiar archivos ----------
+fs.rmSync(SALIDA, { recursive: true, force: true });
+fs.mkdirSync(SALIDA, { recursive: true });
+const copiar = (de, a = de) => fs.cpSync(path.join(RAIZ, de), path.join(SALIDA, a), { recursive: true });
+["fotos", "img", "productos.js", "ajustes.js", "tienda.js", "estilos.css", "admin.js", "admin.css"]
+  .filter(f => fs.existsSync(path.join(RAIZ, f))).forEach(f => copiar(f));
+fs.copyFileSync(path.join(AQUI, "todo20.css"), path.join(SALIDA, "todo20.css"));
+fs.copyFileSync(path.join(AQUI, "logo-todo20.png"), path.join(SALIDA, "img", "logo-todo20.png"));
+if (fs.existsSync(path.join(AQUI, "compartir-todo20.jpg"))) fs.copyFileSync(path.join(AQUI, "compartir-todo20.jpg"), path.join(SALIDA, "img", "compartir-todo20.jpg"));
+
+// ---------- reemplazos ----------
+function reemplazar(html, pares) {
+  for (const [a, b] of pares) {
+    if (typeof a === "string" ? !html.includes(a) : !a.test(html)) throw new Error("No encontré en el HTML: " + a);
+    html = typeof a === "string" ? html.split(a).join(b) : html.replace(a, b);
+  }
+  return html;
+}
+const marcaScript = `<script>window.MARCA=${JSON.stringify(MARCA)};</script>`;
+const despuesProductos = `<script>CATALOGO.local=Object.assign({},CATALOGO.local,{direccion:${JSON.stringify(DIRECCION)}});</script>`;
+const fuentes = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Work+Sans:wght@400;500;600;700;800&display=swap">`;
+const DESC = "Todo20 Calzados, Ramos Mejía: botas, zapatillas, sandalias y suecos a precio de local. Pagá con Mercado Pago o transferencia y recibilo en todo el país, o retiralo por Av. de Mayo 1614.";
+const ldjson = JSON.stringify({
+  "@context": "https://schema.org", "@type": "ShoeStore", name: "Todo20 Calzados", url: SITIO + "/",
+  logo: SITIO + "/img/logo-todo20.png", image: SITIO + "/img/logo-todo20.png", description: DESC,
+  address: { "@type": "PostalAddress", streetAddress: "Av. de Mayo 1614", addressLocality: "Ramos Mejía", addressRegion: "Buenos Aires", postalCode: "1704", addressCountry: "AR" },
+  priceRange: "$$", currenciesAccepted: "ARS", paymentAccepted: "Tarjeta de crédito, tarjeta de débito, Mercado Pago, transferencia", sameAs: [INSTAGRAM]
+});
+
+let html = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8");
+html = reemplazar(html, [
+  // cabecera: buscadores y redes
+  [/<title>[^<]*<\/title>/, "<title>Todo20 Calzados | Botas, zapatillas y sandalias en Ramos Mejía</title>"],
+  [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${DESC}">`],
+  [/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${DESC}">`],
+  [/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${DESC}">`],
+  [/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="Todo20 Calzados · Todo lo que pisás.">`],
+  [/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="Todo20 Calzados · Todo lo que pisás.">`],
+  [/<meta name="facebook-domain-verification"[^>]*>\n?/, ""],
+  [/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">${ldjson}</script>`],
+  ['<link rel="icon" href="img/isotipo.svg" type="image/svg+xml">', '<link rel="icon" href="img/logo-todo20.png" type="image/png">'],
+  ['<link rel="apple-touch-icon" href="img/logo.jpg">', '<link rel="apple-touch-icon" href="img/logo-todo20.png">'],
+  ["img/compartir.jpg", "img/compartir-todo20.jpg"],
+  ['<link rel="stylesheet" href="estilos.css">', `${fuentes}\n<link rel="stylesheet" href="estilos.css">\n<link rel="stylesheet" href="todo20.css">`],
+  ['<script src="productos.js"></script>', `${marcaScript}\n<script src="productos.js"></script>\n${despuesProductos}`],
+  // logos
+  ['<div class="intro-logo"><img src="img/logo.jpg" alt="" width="1221" height="1005"></div>', '<div class="intro-logo"><img src="img/logo-todo20.png" alt="" width="600" height="600"></div>'],
+  [/<a class="logo logo-nr"[\s\S]*?<\/a>/, '<a class="logo logo-t20" href="#" aria-label="Todo20 Calzados, inicio"><img src="img/logo-todo20.png" alt="" width="600" height="600"><span class="logo-t20-txt">TODO<b>20</b><small>Calzados</small></span></a>'],
+  ['<div class="hero-logo"><img src="img/logo.jpg" alt="" width="1221" height="1005"></div>', '<div class="hero-logo"><img src="img/logo-todo20.png" alt="" width="600" height="600"></div>'],
+  ['<img src="img/isotipo.svg" alt="" width="44" height="44">', '<img src="img/logo-todo20.png" alt="" width="44" height="44">'],
+  // textos
+  ["<h1>Pisá <em>fuerte.</em></h1>", "<h1>Todo lo que <em>pisás.</em></h1>"],
+  [/<span>Pisá fuerte<\/span>/g, "<span>Todo lo que pisás</span>"],
+  [/<i>♛<\/i>/g, "<i>●</i>"],
+  [/<span class="hueco">Calzado con actitud<\/span>/g, '<span class="hueco">Precio de local</span>'],
+  ["Calzado para <span class=\"hueco\">todos</span> los que <em>pisan fuerte</em> cada día.", "Calzado para <span class=\"hueco\">todos</span> los días, <em>al precio de siempre</em>."],
+  ["https://www.instagram.com/nacireinacalzados/", INSTAGRAM],
+  [/Av\. de Mayo 1600/g, "Av. de Mayo 1614"],
+  [/https:\/\/nacireinacalzados\.com/g, SITIO],
+  [/Nací Reina Calzados/g, "Todo20 Calzados"],
+  [/Nací Reina/g, "Todo20"],
+]);
+fs.writeFileSync(path.join(SALIDA, "index.html"), html);
+
+// Editor (mismo editor, con el nombre y el logo de Todo20; la contraseña es ADMIN_CLAVE del proyecto de Todo20)
+let admin = fs.readFileSync(path.join(RAIZ, "admin.html"), "utf8");
+admin = admin.split("img/isotipo.svg").join("img/logo-todo20.png").replace(/Nací Reina Calzados/g, "Todo20 Calzados").replace(/Nací Reina/g, "Todo20");
+admin = admin.replace('<script src="productos.js"></script>', `${marcaScript}\n<script src="productos.js"></script>`);
+fs.writeFileSync(path.join(SALIDA, "admin.html"), admin);
+
+fs.writeFileSync(path.join(SALIDA, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /admin.html\nSitemap: ${SITIO}/sitemap.xml\n`);
+fs.writeFileSync(path.join(SALIDA, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITIO}/</loc></url></urlset>\n`);
+console.log("Todo20 armada en", SALIDA, "·", SITIO);

@@ -1,11 +1,18 @@
 "use strict";
-// Tienda Nací Reina: catálogo, página de producto, carrito y checkout por pasos.
+// Marca de la tienda: el mismo código arma Nací Reina y Todo20 Calzados (marcas/todo20/armar.js pone window.MARCA).
+const MARCA = Object.assign({
+  id: "nacireina", nombre: "Nací Reina", nombreLargo: "Nací Reina Calzados", efectos3d: true,
+  simbolos: ["♛", "✦", "♥", "✧", "♛"], colores: ["#E0157F", "#D4A017"], emoji: "👑"
+}, window.MARCA || {});
+// Productos que esta marca no vende (productos.js → excluirEn)
+{ const fuera = new Set(((CATALOGO.excluirEn || {})[MARCA.id] || []).map(Number)); if (fuera.size) CATALOGO.productos = CATALOGO.productos.filter(p => !fuera.has(p.id)); }
+// Tienda (Nací Reina / Todo20): catálogo, página de producto, carrito y checkout por pasos.
 // Los productos, precios y la configuración del envío están en productos.js.
 // Los precios y agotados que se cambian desde el editor (admin.html) llegan de /api/stock.
 
 let PRODUCTOS = aplicarAjustes(CATALOGO.productos, {});
 const ENVIO = CATALOGO.envio;
-const WHATSAPP = CATALOGO.whatsapp || "";
+const WHATSAPP = MARCA.whatsapp || CATALOGO.whatsapp || "";
 const PROVINCIAS = ["CABA", "Buenos Aires", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa",
   "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis",
   "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
@@ -177,7 +184,7 @@ function pintarCarrito() {
   $("#iniciarCompra").toggleAttribute("aria-disabled", hayConsultar());
   $("#iniciarCompra").style.opacity = hayConsultar() ? ".45" : "";
   $("#iniciarCompra").style.pointerEvents = hayConsultar() ? "none" : "";
-  let t = "¡Hola Nací Reina! Quiero consultar por:\n\n" + carrito.map(i => `• ${i.cant} x ${producto(i.id).nombre} - ${detalleItem(i)}`).join("\n");
+  let t = "¡Hola " + MARCA.nombre + "! Quiero consultar por:\n\n" + carrito.map(i => `• ${i.cant} x ${producto(i.id).nombre} - ${detalleItem(i)}`).join("\n");
   $("#waCarrito").href = wa(t);
 }
 // Barra de beneficios del carrito: se llena a medida que se suman productos (envío gratis y descuento)
@@ -285,7 +292,7 @@ function pintarCatalogo() {
   $("#filtroInfo").hidden = !filtrando;
   if (filtrando) $("#filtroInfo").innerHTML = lista.length
     ? `${lista.length} ${lista.length === 1 ? "producto" : "productos"}${filtro.talle ? ` con stock en talle ${filtro.talle}` : ""} · <button type="button" class="link" id="limpiarFiltros">Borrar filtros</button>`
-    : `No encontramos nada con esa búsqueda. <button type="button" class="link" id="limpiarFiltros">Ver todo</button>${WHATSAPP ? ` o <a class="link" href="${wa("¡Hola Nací Reina! Estoy buscando " + (filtro.texto || "un calzado") + (filtro.talle ? " en talle " + filtro.talle : "") + ".")}" target="_blank" rel="noopener">consultanos por WhatsApp</a>` : ""}.`;
+    : `No encontramos nada con esa búsqueda. <button type="button" class="link" id="limpiarFiltros">Ver todo</button>${WHATSAPP ? ` o <a class="link" href="${wa("¡Hola " + MARCA.nombre + "! Estoy buscando " + (filtro.texto || "un calzado") + (filtro.talle ? " en talle " + filtro.talle : "") + ".")}" target="_blank" rel="noopener">consultanos por WhatsApp</a>` : ""}.`;
   grilla.innerHTML = filtrando ? lista.map(tarjeta).join("") : enFilas
     ? CATS.filter(c => c.id !== "todo").map(c => {
         const ps = PRODUCTOS.filter(p => p.cat === c.id).sort((a, b) => a.agotado - b.agotado);
@@ -321,7 +328,7 @@ function mostrarProducto(id, colorPedido) {
   if (sel.id !== id) medir("ViewContent", { content_ids: [String(id)], content_name: p.nombre, content_type: "product", value: (rangoDe(p) || {}).min || 0 });
   const pedido = (p.colores || []).some(c => c.id === colorPedido) ? colorPedido : null;
   if (sel.id !== id) Object.assign(sel, { id, color: pedido || (p.colores && p.colores.length === 1 ? p.colores[0].id : null), talle: null, foto: null });
-  document.title = `${p.nombre} · Nací Reina Calzados`;
+  document.title = `${p.nombre} · ${MARCA.nombreLargo}`;
   $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="#cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
   $("#pCat").textContent = nombreCat(p.cat);
   $("#pNombre").textContent = p.nombre;
@@ -376,7 +383,7 @@ function pintarProducto() {
   $("#pTransf").hidden = !(transf && transf.porcentaje && base > 0);
   if (!$("#pTransf").hidden) $("#pTransf").innerHTML = `${colSel || !rangoDe(p) || rangoDe(p).min === rangoDe(p).max ? "" : "Desde "}<b>${pesos(Math.round(base * (100 - transf.porcentaje) / 100))}</b> con transferencia (${transf.porcentaje}% OFF)`;
 
-  const consulta = `¡Hola Nací Reina! Quiero consultar por ${p.nombre}${colSel ? " color " + colSel.nombre : ""}${sel.talle ? " talle " + sel.talle : ""}.`;
+  const consulta = `¡Hola ${MARCA.nombre}! Quiero consultar por ${p.nombre}${colSel ? " color " + colSel.nombre : ""}${sel.talle ? " talle " + sel.talle : ""}.`;
   const botonWa = texto => `<a class="btn btn-wa${tienePrecio ? "" : " lleno"}" href="${wa(consulta)}" target="_blank" rel="noopener">${texto}</a>`;
   if (p.agotado) $("#pAcciones").innerHTML = `<button class="btn btn-negro" disabled>Agotado</button>` + botonWa("Consultar si vuelve a entrar");
   else if (colSel && colAgotado(colSel)) $("#pAcciones").innerHTML = `<button class="btn btn-negro" disabled>Agotado en ${esc(colSel.nombre)}</button>` + (WHATSAPP ? botonWa("Consultar por WhatsApp") : "");
@@ -470,7 +477,7 @@ const val = id => document.getElementById(id).value.trim();
 
 function mostrarCheckout() {
   if (!carrito.length || hayConsultar()) { location.hash = ""; abrirCarrito(); return; }
-  document.title = "Finalizar compra · Nací Reina Calzados";
+  document.title = "Finalizar compra · " + MARCA.nombreLargo;
   medir("InitiateCheckout", { value: cuenta().total, num_items: carrito.reduce((a, i) => a + i.cant, 0), content_ids: carrito.map(i => String(i.id)), content_type: "product" });
   // Si ya calculó el envío en la página del producto, se completa solo
   const z = leer("nacireina-cp", {});
@@ -661,8 +668,8 @@ $("#pagarTransf").addEventListener("click", async () => {
     carrito = []; escribir("nacireina-carrito", carrito); pintarCarrito();
     const c = r.cuenta || {};
     const dato = (t, v, copiar) => v ? `<div class="dato-transf"><span>${t}</span><b>${esc(v)}</b>${copiar ? `<button class="link" data-copiar="${esc(copiar)}">Copiar</button>` : ""}</div>` : "";
-    const msj = r.cuenta ? `¡Hola Nací Reina! Hice la transferencia del pedido ${r.pedido} por ${pesos(r.total)}. Te mando el comprobante.`
-      : `¡Hola Nací Reina! Hice el pedido ${r.pedido} para pagar con transferencia (${pesos(r.total)}). ¿Me pasan el alias?`;
+    const msj = r.cuenta ? `¡Hola ${MARCA.nombre}! Hice la transferencia del pedido ${r.pedido} por ${pesos(r.total)}. Te mando el comprobante.`
+      : `¡Hola ${MARCA.nombre}! Hice el pedido ${r.pedido} para pagar con transferencia (${pesos(r.total)}). ¿Me pasan el alias?`;
     $("#resTit").textContent = "¡Pedido reservado!";
     const hayDatos = Boolean(c.alias || c.cbu);
     $("#resCuerpo").innerHTML = (hayDatos
@@ -764,7 +771,7 @@ function ruta() {
   $("#flotante").hidden = !WHATSAPP || vista === "checkout";
   if (vista === "producto") { const [pid, col] = h.slice(2).split("/"); mostrarProducto(+pid, col); window.scrollTo(0, 0); return; }
   if (vista === "checkout") { mostrarCheckout(); window.scrollTo(0, 0); return; }
-  document.title = "Nací Reina Calzados | Botas, zapatillas y sandalias en Ramos Mejía";
+  document.title = MARCA.nombreLargo + " | Botas, zapatillas y sandalias en Ramos Mejía";
   if (h.startsWith("cat/")) { catActual = h.slice(4); pintarCatalogo(); $("#catalogo").scrollIntoView(); return; }
   pintarCatalogo();
   const destino = h && document.getElementById(h);
@@ -789,7 +796,7 @@ if (ENVIO.gratisDesde > 0) {
   const a = $("#aviso"), txt = a.innerHTML;
   a.innerHTML = `<div class="cinta"><span>${txt}</span><span aria-hidden="true">${txt}</span></div>`;
 }
-if (WHATSAPP) $("#flotante").href = wa("¡Hola Nací Reina! Tengo una consulta:");
+if (WHATSAPP) $("#flotante").href = wa("¡Hola " + MARCA.nombre + "! Tengo una consulta:");
 
 // ---------- Carrusel del inicio: una foto de fondo por promo (los montos salen de productos.js) ----------
 {
@@ -839,7 +846,7 @@ document.querySelectorAll("[data-gratis]").forEach(el => { el.textContent = ENVI
     if (ult) medir("Purchase", { value: ult.total, content_type: "product" }, ult.numero);
     cuerpo = `<img class="isotipo-grande" src="img/isotipo.svg" alt="" style="margin:0"><p style="margin:0">Recibimos tu pago${ult ? ` del pedido <b>${esc(ult.numero)}</b>` : ""}. ${ult && ult.local ? "Te avisamos por WhatsApp cuando esté listo para retirar." : "Te avisamos por WhatsApp cuando lo despachemos, con el número de seguimiento."}</p>${lista}`;
     if (WHATSAPP && ult) {
-      const t = `¡Hola Nací Reina! Ya pagué el pedido ${ult.numero}:\n\n${ult.lineas.map(l => "• " + l).join("\n")}\n\nTotal: ${pesos(ult.total)}\nNombre: ${ult.cliente.nombre}\nEntrega: ${ult.entrega}`;
+      const t = `¡Hola ${MARCA.nombre}! Ya pagué el pedido ${ult.numero}:\n\n${ult.lineas.map(l => "• " + l).join("\n")}\n\nTotal: ${pesos(ult.total)}\nNombre: ${ult.cliente.nombre}\nEntrega: ${ult.entrega}`;
       cuerpo += `<a class="btn btn-wa lleno" href="${wa(t)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>`;
     }
   } else if (estado === "pendiente") {
@@ -1002,11 +1009,11 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches && !SIN_MOVIMIENTO)
 // Lluvia de coronas y corazones al agregar al carrito
 function festejar(desde) {
   if (SIN_MOVIMIENTO || !desde) return;
-  const r = desde.getBoundingClientRect(), simbolos = ["♛", "✦", "♥", "✧", "♛"];
+  const r = desde.getBoundingClientRect(), simbolos = MARCA.simbolos;
   for (let i = 0; i < 22; i++) {
     const s = document.createElement("span"); s.className = "chispa"; s.textContent = simbolos[i % simbolos.length];
     const ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 120;
-    s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--x:${Math.cos(ang) * dist}px;--y:${Math.sin(ang) * dist - 60}px;--r:${(Math.random() - .5) * 120}deg;color:${i % 3 ? "#E0157F" : "#D4A017"};font-size:${14 + Math.random() * 16}px`;
+    s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--x:${Math.cos(ang) * dist}px;--y:${Math.sin(ang) * dist - 60}px;--r:${(Math.random() - .5) * 120}deg;color:${i % 3 ? MARCA.colores[0] : MARCA.colores[1]};font-size:${14 + Math.random() * 16}px`;
     document.body.append(s); setTimeout(() => s.remove(), 1100);
   }
 }
@@ -1069,7 +1076,7 @@ function abrirOpinion(datos) {
       await api("/api/opiniones", { ...extra, estrellas, texto: $("#opTexto").value, nombre: $("#opNombre").value });
       if (!conLink) { OPINIONES.unshift({ nombre: String($("#opNombre").value || "Cliente").split(" ")[0], estrellas, texto: $("#opTexto").value.trim(), fecha: new Date().toISOString(), productos: [datos.producto] }); pintarOpiniones(); }
       $("#resTit").textContent = "¡Gracias por tu opinión!";
-      $("#resCuerpo").innerHTML = `<p style="margin:0">Ya la recibimos. Gracias por elegir Nací Reina 👑</p><button type="button" class="btn btn-rosa" id="opSeguir">Seguir mirando</button>`;
+      $("#resCuerpo").innerHTML = `<p style="margin:0">Ya la recibimos. Gracias por elegir ${MARCA.nombre} ${MARCA.emoji}</p><button type="button" class="btn btn-rosa" id="opSeguir">Seguir mirando</button>`;
       $("#opSeguir").addEventListener("click", () => { $("#resultado").hidden = true; });
     } catch (err) { $("#opFalta").textContent = err.message; $("#opEnviar").disabled = false; }
   });
@@ -1113,7 +1120,7 @@ $("#opDejar").addEventListener("click", () => abrirOpinion({ producto: sel.id })
 // ---------- Efectos "imponentes" (2026-11, como POWER UP) ----------
 // Portada 3D: corona de oro con anillo de zapatos (portada3d.js + Three.js en vendor/). Se carga al terminar la página.
 // La portada toma el tamaño del 3D desde el principio para que no salte; si no se arma en 8 s vuelve a la de siempre.
-if (!SIN_MOVIMIENTO && "WebGLRenderingContext" in window) {
+if (MARCA.efectos3d && !SIN_MOVIMIENTO && "WebGLRenderingContext" in window) {
   const hero = document.querySelector(".hero");
   hero.classList.add("hero--3d");
   const portada3d = () => import("./portada3d.js").catch(e => console.warn("Sin portada 3D", e));

@@ -7,11 +7,12 @@
 //   ZIPNOVA_ORIGIN_ID (opcional: el id de la dirección del local; si falta usa la dirección por defecto)
 // Sin Zipnova, o si Zipnova falla (no responde, rechaza la cotización o no trae opciones), usa los costos fijos
 // de  envio.zonasDeRespaldo  en productos.js, así la venta no se corta. El último error queda guardado y se ve en el editor.
+const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const aplicarAjustes = require("../ajustes.js");
 const db = require("./_db.js");
 
-const CLAVE_ERROR = "nacireina:zipnova-error";
+const CLAVE_ERROR = M.pre + "zipnova-error";
 // Guarda (o borra) el último error de Zipnova para mostrarlo en el editor. Nunca corta la cotización.
 async function anotarError(error) {
   if (!db.hayDB()) return;

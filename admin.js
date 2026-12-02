@@ -1,4 +1,6 @@
 "use strict";
+const MARCA = Object.assign({ id: "nacireina", nombre: "Nací Reina", nombreLargo: "Nací Reina Calzados" }, window.MARCA || {});
+{ const fuera = new Set(((CATALOGO.excluirEn || {})[MARCA.id] || []).map(Number)); if (fuera.size) CATALOGO.productos = CATALOGO.productos.filter(p => !fuera.has(p.id)); }
 // Editor de Nací Reina: stock (talles, colores y modelos agotados), precios y pedidos.
 
 const $ = s => document.querySelector(s);
@@ -244,10 +246,10 @@ function pintarPedidos() {
     const e = p.entrega || {}, c = p.cliente || {};
     const entrega = e.tipo === "local" ? "Retira en el local" : e.tipo === "sucursal" ? `${esc(e.opcion)} · ${esc(e.sucursal)}` : `${esc(e.opcion)} · ${esc(e.calle)} ${esc(e.numero)}${e.piso ? " " + esc(e.piso) : ""}, ${esc(e.localidad)}, ${esc(e.provincia)} (CP ${esc(e.cp)})`;
     const msj = p.estado === "esperando-transferencia"
-      ? `¡Hola ${String(c.nombre || "").split(" ")[0]}! Te escribimos de Nací Reina por tu pedido ${p.numero}: ¿pudiste hacer la transferencia de ${pesos(p.total)}? Cuando puedas, mandanos el comprobante. ¡Gracias!`
+      ? `¡Hola ${String(c.nombre || "").split(" ")[0]}! Te escribimos de ${MARCA.nombre} por tu pedido ${p.numero}: ¿pudiste hacer la transferencia de ${pesos(p.total)}? Cuando puedas, mandanos el comprobante. ¡Gracias!`
       : e.tipo === "local"
-      ? `¡Hola ${String(c.nombre || "").split(" ")[0]}! Tu pedido ${p.numero} de Nací Reina ya está listo para retirar en ${CATALOGO.local.direccion}.`
-      : `¡Hola ${String(c.nombre || "").split(" ")[0]}! Tu pedido ${p.numero} de Nací Reina ya fue despachado${e.opcion ? " por " + String(e.opcion).split(" · ")[0] : ""}.${p.envio && p.envio.seguimiento ? " Seguimiento: " + p.envio.seguimiento : ""}`;
+      ? `¡Hola ${String(c.nombre || "").split(" ")[0]}! Tu pedido ${p.numero} de ${MARCA.nombre} ya está listo para retirar en ${CATALOGO.local.direccion}.`
+      : `¡Hola ${String(c.nombre || "").split(" ")[0]}! Tu pedido ${p.numero} de ${MARCA.nombre} ya fue despachado${e.opcion ? " por " + String(e.opcion).split(" · ")[0] : ""}.${p.envio && p.envio.seguimiento ? " Seguimiento: " + p.envio.seguimiento : ""}`;
     return `<article class="pedido">
       <div class="pedido-h"><b>${esc(p.numero)} · ${pesos(p.total)}</b><span class="estado-pill ${esc(p.estado)}">${esc(ESTADOS[p.estado] || p.estado)}</span></div>
       <small style="color:var(--tinta-2)">${new Date(p.fecha).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })} · ${esc(c.nombre)} · ${esc(c.telefono)}${c.dni ? " · DNI " + esc(c.dni) : ""}</small>
