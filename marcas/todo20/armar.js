@@ -14,7 +14,7 @@ const AQUI = __dirname;
 const SITIO = (process.env.SITIO_URL || "https://todo20calzados.vercel.app").replace(/\/+$/, "");
 const DIRECCION = process.env.DIRECCION || "Av. de Mayo 1614, Ramos Mejía";
 const INSTAGRAM = "https://www.instagram.com/todo20calzados.rm/";
-const WHATSAPP = process.env.WHATSAPP_TODO20 || "";   // vacío = el mismo número de productos.js
+const WHATSAPP = process.env.WHATSAPP_TODO20 || "5491169490396";   // WhatsApp del dueño (11 6949 0396), solo en Todo20
 
 const MARCA = {
   id: "todo20", nombre: "Todo20", nombreLargo: "Todo20 Calzados", efectos3d: false,

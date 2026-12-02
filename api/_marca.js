@@ -18,6 +18,9 @@ const M = todo20 ? {
 // Todo20 muestra la dirección real del local
 if (todo20) CATALOGO.local = { ...CATALOGO.local, direccion: process.env.DIRECCION || "Av. de Mayo 1614, Ramos Mejía" };
 
+// WhatsApp que se muestra a los clientes (Todo20 usa el del dueño, 11 6949 0396; Nací Reina el de productos.js)
+M.whatsapp = todo20 ? (process.env.WHATSAPP_TODO20 || "5491169490396") : CATALOGO.whatsapp;
+
 // Productos que esta marca no vende (productos.js → excluirEn)
 const excluidos = new Set(((CATALOGO.excluirEn || {})[M.id] || []).map(Number));
 M.vende = p => !excluidos.has(Number(p.id));

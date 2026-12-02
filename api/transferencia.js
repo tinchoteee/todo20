@@ -73,7 +73,7 @@ module.exports = async function handler(req, res) {
         html: `<h2>¡Gracias, ${esc(String(c.nombre || "").split(" ")[0])}!</h2>
           <p>Tu pedido <b>${esc(pedido.numero)}</b> quedó reservado. Para confirmarlo, transferí <b>${pesos(pedido.total)}</b> a:</p>
           <p>${cuenta.alias ? `Alias: <b>${esc(cuenta.alias)}</b><br>` : ""}${cuenta.cbu ? `CBU/CVU: <b>${esc(cuenta.cbu)}</b><br>` : ""}${cuenta.titular ? `Titular: ${esc(cuenta.titular)}<br>` : ""}${cuenta.banco ? `Banco: ${esc(cuenta.banco)}` : ""}</p>
-          <p>Después mandanos el comprobante por WhatsApp al ${esc(String(CATALOGO.whatsapp || "").replace(/^549/, ""))} o respondé este email.</p>
+          <p>Después mandanos el comprobante por WhatsApp al ${esc(String(M.whatsapp || "").replace(/^549/, ""))} o respondé este email.</p>
           ${lista}<p><b>Entrega:</b> ${textoEntrega(pedido.entrega)}</p>`
       });
     }
