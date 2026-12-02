@@ -1,10 +1,11 @@
 // Acceso al editor. La contraseña se define en Vercel con la variable ADMIN_CLAVE.
 // Al entrar se entrega un permiso firmado que dura 12 horas (si cambiás la contraseña, deja de valer).
+const M = require("./_marca.js");
 const crypto = require("crypto");
 const db = require("./_db.js");
 
 const DURACION = 12 * 60 * 60 * 1000;
-const firma = (texto) => crypto.createHmac("sha256", "nacireina:" + process.env.ADMIN_CLAVE).update(texto).digest("base64url");
+const firma = (texto) => crypto.createHmac("sha256", M.pre + "" + process.env.ADMIN_CLAVE).update(texto).digest("base64url");
 
 function igual(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -24,7 +25,7 @@ function permisoValido(req) {
 }
 
 // Máximo 10 contraseñas equivocadas cada 15 minutos por conexión
-const claveIntentos = req => "nacireina:intentos:" + (String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "sin-ip");
+const claveIntentos = req => M.pre + "intentos:" + (String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "sin-ip");
 
 async function login(req, clave) {
   if (!process.env.ADMIN_CLAVE) throw Object.assign(new Error("Falta configurar ADMIN_CLAVE en Vercel."), { status: 500 });

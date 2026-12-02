@@ -11,12 +11,13 @@
 //
 // Necesita la base de datos; el email al cliente, además, RESEND_API_KEY + RESEND_FROM.
 //   OPINIONES_PEDIR = "no" → no se mandan los emails pidiendo opinión
+const M = require("./_marca.js");
 const crypto = require("crypto");
 const CATALOGO = require("../productos.js");
 const db = require("./_db.js");
 
-const WEB = "https://nacireinacalzados.com";
-const CLAVE = "nacireina:opiniones";
+const WEB = M.web;
+const CLAVE = M.pre + "opiniones";
 const DIAS_ENVIO = 10, DIAS_RETIRO = 3;   // cuánto se espera para pedir la opinión
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const firma = texto => crypto.createHmac("sha256", process.env.ADMIN_CLAVE || process.env.RESEND_API_KEY || "nacireina").update(String(texto)).digest("hex").slice(0, 24);
@@ -44,14 +45,14 @@ async function pedirOpinion({ numero, email, nombre, productos, retiro }) {
     await mandar({
       from: process.env.RESEND_FROM, to: [email],
       scheduled_at: new Date(Date.now() + (retiro ? DIAS_RETIRO : DIAS_ENVIO) * 86400000).toISOString(),
-      subject: "¿Cómo te quedó tu compra en Nací Reina? 👑",
+      subject: `¿Cómo te quedó tu compra en ${M.nombre}? ${M.emoji}`,
       ...(process.env.AVISOS_EMAIL ? { reply_to: process.env.AVISOS_EMAIL } : {}),
       html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#1F0A16;max-width:520px;margin:auto">
         <h2 style="font-size:24px;margin:0 0 8px">${primero ? esc(primero) + ", ¿c" : "¿C"}ómo te quedó?</h2>
-        <p style="font-size:16px;line-height:1.5">Gracias por comprar en Nací Reina Calzados (${esc(nombres.join(", "))}). Contanos en un minuto qué te pareció: tu opinión ayuda a otras personas a elegir.</p>
-        <p style="margin:22px 0"><a href="${esc(link)}" style="background:#E0157F;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block;font-size:16px">Dejar mi opinión</a></p>
+        <p style="font-size:16px;line-height:1.5">Gracias por comprar en ${M.nombreLargo} (${esc(nombres.join(", "))}). Contanos en un minuto qué te pareció: tu opinión ayuda a otras personas a elegir.</p>
+        <p style="margin:22px 0"><a href="${esc(link)}" style="background:${M.color};color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block;font-size:16px">Dejar mi opinión</a></p>
         <p style="font-size:14px;line-height:1.5">Si tuviste algún problema con tu pedido, respondé este email y lo resolvemos.</p>
-        <p style="font-size:12px;color:#6E4A5E;margin-top:26px">Nací Reina Calzados · ${esc(CATALOGO.local.direccion)}<br>Es el único email que te mandamos por esta compra para pedirte tu opinión.</p>
+        <p style="font-size:12px;color:${M.gris};margin-top:26px">${M.nombreLargo} · ${esc(CATALOGO.local.direccion)}<br>Es el único email que te mandamos por esta compra para pedirte tu opinión.</p>
       </div>`
     });
   } catch (e) { console.error("No se pudo programar el pedido de opinión", numero, e.message); }
@@ -93,7 +94,7 @@ module.exports = async function handler(req, res) {
     } else {
       // Desde la página del producto: solo quien compró, con su número de pedido y su email
       const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "sin-ip";
-      const clave = "nacireina:opinar-intentos:" + ip;
+      const clave = M.pre + "opinar-intentos:" + ip;
       const n = await db.comando("INCR", clave); if (n === 1) await db.comando("EXPIRE", clave, 3600);
       if (n > 10) return res.status(429).json({ error: "Probaste muchas veces. Esperá un rato o escribinos por WhatsApp." });
       numero = numero.toUpperCase();
@@ -119,7 +120,7 @@ module.exports = async function handler(req, res) {
 
     if (process.env.RESEND_API_KEY && process.env.AVISOS_EMAIL) {
       await mandar({
-        from: process.env.RESEND_FROM || "Nací Reina <onboarding@resend.dev>", to: [process.env.AVISOS_EMAIL],
+        from: process.env.RESEND_FROM || `${M.nombre} <onboarding@resend.dev>`, to: [process.env.AVISOS_EMAIL],
         subject: `Nueva opinión: ${"★".repeat(estrellas)}${"☆".repeat(5 - estrellas)} de ${nombre}`,
         html: `<p><b>${esc(nombre)}</b> opinó sobre el pedido ${esc(numero)}: ${"★".repeat(estrellas)}${"☆".repeat(5 - estrellas)}</p><p>${esc(texto) || "(sin comentario)"}</p>
           <p>Ya se muestra en la página del producto. Solo si es spam o un insulto: <a href="${WEB}/api/opiniones?ocultar=${encodeURIComponent(claveOp)}&f=${firma("ocultar:" + claveOp)}">ocultarla</a>.</p>`

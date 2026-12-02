@@ -6,19 +6,20 @@
 // Necesita en Vercel: RESEND_API_KEY y RESEND_FROM (dominio propio verificado en Resend; sin eso no se le
 // puede escribir a clientes) y la base de datos. Si falta algo, no hace nada.
 //   CARRITO_RECORDATORIO = "no"  → apaga los recordatorios
+const M = require("./_marca.js");
 const crypto = require("crypto");
 const CATALOGO = require("../productos.js");
 const aplicarAjustes = require("../ajustes.js");
 const db = require("./_db.js");
 const { productosActuales } = require("./_catalogo.js");
 
-const WEB = "https://nacireinacalzados.com";
+const WEB = M.web;
 const MINUTOS = 120;
 const DIAS_ENTRE_RECORDATORIOS = 7;
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
 const limpio = email => String(email || "").trim().toLowerCase().slice(0, 120);
-const clave = (tipo, email) => `nacireina:carrito:${tipo}:${crypto.createHash("sha256").update(email).digest("hex").slice(0, 32)}`;
+const clave = (tipo, email) => `${M.pre}carrito:${tipo}:${crypto.createHash("sha256").update(email).digest("hex").slice(0, 32)}`;
 const activo = () => Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM && db.hayDB() && process.env.CARRITO_RECORDATORIO !== "no");
 // Firma del link de baja (para que nadie pueda dar de baja a otra persona)
 const firma = email => crypto.createHmac("sha256", process.env.ADMIN_CLAVE || process.env.RESEND_API_KEY || "nacireina").update("baja:" + email).digest("hex").slice(0, 24);
@@ -62,14 +63,14 @@ function htmlRecordatorio({ nombre, lineas, link, baja }) {
     "Cambios dentro de los 30 días"
   ].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("");
   return `<div style="font-family:Arial,Helvetica,sans-serif;color:#1F0A16;max-width:520px;margin:auto">
-    <h2 style="font-size:24px;margin:0 0 8px">${nombre ? esc(nombre) + ", t" : "T"}u carrito te está esperando 👑</h2>
-    <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Dejaste esto en Nací Reina Calzados. Dejamos tu carrito listo para que termines la compra cuando quieras. Ojo: el stock es limitado.</p>
+    <h2 style="font-size:24px;margin:0 0 8px">${nombre ? esc(nombre) + ", t" : "T"}u carrito te está esperando ${M.emoji}</h2>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Dejaste esto en ${M.nombreLargo}. Dejamos tu carrito listo para que termines la compra cuando quieras. Ojo: el stock es limitado.</p>
     <table style="border-collapse:collapse;width:100%">${filas}</table>
-    <p style="margin:22px 0"><a href="${esc(link)}" style="background:#E0157F;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block;font-size:16px">Terminar mi compra</a></p>
+    <p style="margin:22px 0"><a href="${esc(link)}" style="background:${M.color};color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block;font-size:16px">Terminar mi compra</a></p>
     <ul style="font-size:15px;line-height:1.6;padding-left:20px;margin:0 0 18px">${beneficios}</ul>
     <p style="font-size:14px;line-height:1.5">¿Tenés alguna duda con el talle o el envío? Respondé este email o escribinos por WhatsApp y te ayudamos.</p>
-    <p style="font-size:12px;color:#6E4A5E;line-height:1.5;margin-top:26px">Nací Reina Calzados · ${esc(CATALOGO.local.direccion)}<br>
-    Te escribimos porque dejaste tu email al iniciar una compra en nacireinacalzados.com. <a href="${esc(baja)}" style="color:#6E4A5E">No quiero recibir recordatorios</a>.</p>
+    <p style="font-size:12px;color:${M.gris};line-height:1.5;margin-top:26px">${M.nombreLargo} · ${esc(CATALOGO.local.direccion)}<br>
+    Te escribimos porque dejaste tu email al iniciar una compra en ${M.web.replace(/^https?:\/\//, "")}. <a href="${esc(baja)}" style="color:${M.gris}">No quiero recibir recordatorios</a>.</p>
   </div>`;
 }
 
@@ -94,8 +95,8 @@ module.exports = async function handler(req, res) {
   try {
     // Máximo 10 por hora desde la misma conexión (para que no se use para mandar emails a cualquiera)
     const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "sin-ip";
-    const n = await db.comando("INCR", "nacireina:carrito:ip:" + ip);
-    if (n === 1) await db.comando("EXPIRE", "nacireina:carrito:ip:" + ip, 3600);
+    const n = await db.comando("INCR", M.pre + "carrito:ip:" + ip);
+    if (n === 1) await db.comando("EXPIRE", M.pre + "carrito:ip:" + ip, 3600);
     if (n > 10) return res.status(200).json({ ok: true });
 
     if (await db.leer(clave("baja", email))) return res.status(200).json({ ok: true });
@@ -129,7 +130,7 @@ module.exports = async function handler(req, res) {
     const nombre = String(b.nombre || "").trim().split(/\s+/)[0].slice(0, 30);
     const d = await resend("/emails", {
       from: process.env.RESEND_FROM, to: [email], scheduled_at: envio,
-      subject: "Tu carrito te está esperando en Nací Reina 👑",
+      subject: `Tu carrito te está esperando en ${M.nombre} ${M.emoji}`,
       html: htmlRecordatorio({ nombre, lineas, link, baja }),
       ...(process.env.AVISOS_EMAIL ? { reply_to: process.env.AVISOS_EMAIL } : {}),
       headers: { "List-Unsubscribe": `<${baja}>` }

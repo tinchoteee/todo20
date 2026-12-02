@@ -2,6 +2,7 @@
 // Se conecta sola si en Vercel agregás la integración "Upstash for Redis" (crea estas variables):
 //   KV_REST_API_URL y KV_REST_API_TOKEN   (o UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN)
 // Si al conectarla se eligió otro prefijo (ej. STORAGE_KV_REST_API_URL), también la encuentra.
+const M = require("./_marca.js");
 const variable = (...finales) => {
   for (const f of finales) if (process.env[f]) return process.env[f];
   for (const f of finales) { const k = Object.keys(process.env).find(n => n.endsWith("_" + f) && process.env[n]); if (k) return process.env[k]; }
@@ -36,26 +37,26 @@ const guardarSiNoExiste = async (clave, valor) => (await comando("SET", clave, J
 
 // Lista de pedidos (los más nuevos primero, se guardan los últimos 200)
 async function agregarPedido(pedido) {
-  await comando("LPUSH", "nacireina:pedidos", JSON.stringify(pedido));
-  await comando("LTRIM", "nacireina:pedidos", 0, 199);
+  await comando("LPUSH", M.pre + "pedidos", JSON.stringify(pedido));
+  await comando("LTRIM", M.pre + "pedidos", 0, 199);
 }
 async function listarPedidos() {
   if (!hayDB()) return [];
-  const lista = await comando("LRANGE", "nacireina:pedidos", 0, 199);
+  const lista = await comando("LRANGE", M.pre + "pedidos", 0, 199);
   return (lista || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
 }
 async function actualizarPedido(numero, cambios) {
-  const lista = await comando("LRANGE", "nacireina:pedidos", 0, 199) || [];
+  const lista = await comando("LRANGE", M.pre + "pedidos", 0, 199) || [];
   for (let i = 0; i < lista.length; i++) {
     const p = JSON.parse(lista[i]);
-    if (p.numero === numero) { await comando("LSET", "nacireina:pedidos", i, JSON.stringify({ ...p, ...cambios })); return true; }
+    if (p.numero === numero) { await comando("LSET", M.pre + "pedidos", i, JSON.stringify({ ...p, ...cambios })); return true; }
   }
   return false;
 }
 
 // Pares por talle: un "hash" de Redis con claves "id|color|talle" → cantidad.
 // Va aparte de los ajustes para que una venta y el editor no se pisen.
-const PARES = "nacireina:pares";
+const PARES = M.pre + "pares";
 async function leerPares() {
   if (!hayDB()) return {};
   const plano = await comando("HGETALL", PARES) || [];

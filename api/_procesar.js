@@ -3,6 +3,7 @@
 //   2. Crea el envío en Zipnova (Correo Argentino / OCA), que genera la etiqueta y coordina el retiro.
 //   3. Avisa por email al local (y al cliente, si hay un dominio propio configurado).
 // Es seguro llamarla más de una vez con el mismo pago: se procesa una sola vez (hace falta la base de datos).
+const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const db = require("./_db.js");
 
@@ -54,7 +55,7 @@ async function mandarEmail({ para, asunto, html, clave }) {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": clave },
     // Si el cliente responde el email, la respuesta le llega al local (AVISOS_EMAIL)
-    body: JSON.stringify({ from: process.env.RESEND_FROM || "Nací Reina <onboarding@resend.dev>", to: [para], subject: asunto, html,
+    body: JSON.stringify({ from: process.env.RESEND_FROM || `${M.nombre} <onboarding@resend.dev>`, to: [para], subject: asunto, html,
       ...(process.env.AVISOS_EMAIL && para !== process.env.AVISOS_EMAIL ? { reply_to: process.env.AVISOS_EMAIL } : {}) })
   });
   if (!r.ok) console.error("No se pudo mandar el email", para, r.status, await r.text());
@@ -89,7 +90,7 @@ async function moverStock(productos, numero, signo = 1) {
 
 async function procesarPagoAprobado(pago) {
   // Mercado Pago puede avisar varias veces del mismo pago: se procesa una sola vez
-  if (db.hayDB() && !(await db.guardarSiNoExiste(`nacireina:pago:${pago.id}`, { fecha: new Date().toISOString() }))) {
+  if (db.hayDB() && !(await db.guardarSiNoExiste(`${M.pre}pago:${pago.id}`, { fecha: new Date().toISOString() }))) {
     return false;
   }
 
@@ -153,13 +154,13 @@ async function procesarPagoAprobado(pago) {
     if (process.env.RESEND_FROM && cliente.email) {
       await mandarEmail({
         para: cliente.email, clave: `cliente-${pago.id}`,
-        asunto: `¡Gracias por tu compra en Nací Reina! Pedido ${numero}`,
+        asunto: `¡Gracias por tu compra en ${M.nombre}! Pedido ${numero}`,
         html: `<h2>¡Gracias por tu compra, ${esc(String(cliente.nombre || "").split(" ")[0])}!</h2>
           <p>Recibimos tu pago de <b>${pesos(pago.transaction_amount)}</b>. Tu número de pedido es <b>${esc(numero)}</b>.</p>
           ${lista}
           <p><b>Entrega:</b> ${textoEntrega(entrega)}</p>
           <p>${entrega.tipo === "local" ? "Te avisamos cuando esté listo para retirar." : "Te vamos a mandar el número de seguimiento del correo cuando lo despachemos."}</p>
-          <p>Cualquier consulta, respondé este email o escribinos por WhatsApp.<br>Nací Reina Calzados · ${esc(CATALOGO.local.direccion)}</p>`
+          <p>Cualquier consulta, respondé este email o escribinos por WhatsApp.<br>${M.nombreLargo} · ${esc(CATALOGO.local.direccion)}</p>`
       });
     }
   }

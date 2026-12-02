@@ -2,6 +2,7 @@
 // Los datos de la tarjeta nunca llegan acá: el formulario de Mercado Pago los convierte en un "token"
 // de un solo uso, y con ese token se hace el cobro.
 // Variables de entorno en Vercel: MP_ACCESS_TOKEN (cobra) y MP_PUBLIC_KEY (la usa el formulario).
+const M = require("./_marca.js");
 const { armarPedido, leerBody, baseDe } = require("./_pedido.js");
 const { procesarPagoAprobado } = require("./_procesar.js");
 
@@ -39,7 +40,7 @@ module.exports = async function handler(req, res) {
     cobro = {
       transaction_amount: pedido.total,   // siempre el total calculado acá, no el que muestra el navegador
       token: String(t.token),
-      description: `Pedido ${pedido.numero} - Nací Reina Calzados`,
+      description: `Pedido ${pedido.numero} - ${M.nombreLargo}`,
       installments: Math.max(1, Number(t.installments) || 1),
       payment_method_id: String(t.payment_method_id),
       ...(t.issuer_id ? { issuer_id: String(t.issuer_id) } : {}),
@@ -48,7 +49,7 @@ module.exports = async function handler(req, res) {
         ...(doc.number ? { identification: { type: String(doc.type || "DNI"), number: String(doc.number) } } : {})
       },
       external_reference: pedido.numero,
-      statement_descriptor: "NACI REINA",
+      statement_descriptor: M.descriptor,
       notification_url: pedido.notificationUrl,
       metadata: pedido.metadata,
       // Datos extra que ayudan a que Mercado Pago apruebe el pago

@@ -1,11 +1,12 @@
 // Catálogo para Meta (Facebook/Instagram) y Google Merchant Center: una planilla CSV que se arma sola
 // con los productos activos, sus precios y agotados del editor. Meta y Google la leen todos los días desde
 // https://nacireinacalzados.com/api/catalogo  (un ítem por modelo; el id es el mismo que manda el Píxel).
+const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const { productosActuales } = require("./_catalogo.js");
 const aplicarAjustes = require("../ajustes.js");
 
-const BASE = "https://nacireinacalzados.com/";
+const BASE = M.web + "/";
 const NOMBRE_CAT = { botas: "Botas", borcegos: "Borcegos", chavitos: "Chavitos", zapatos: "Zapatos", zapatillas: "Zapatillas", sandalias: "Sandalias", suecos: "Suecos" };
 const celda = v => {
   const s = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
@@ -42,7 +43,7 @@ module.exports = async function handler(req, res) {
       `${BASE}?p=${p.id}`,
       url(fotos[0]),
       fotos.slice(1, 10).map(url).join(","),
-      "Nací Reina",
+      M.nombre,
       187,                                                    // Google: Indumentaria y accesorios > Calzado
       `Calzado > ${NOMBRE_CAT[p.cat] || p.cat}`,
       colores.map(c => c.nombre).join("/"),

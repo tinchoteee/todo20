@@ -12,6 +12,8 @@
   metaPixel: "804847412723249",   // Píxel de Meta (no es secreto; en Vercel META_PIXEL_ID lo reemplaza)
 
   local: { direccion: "Av. de Mayo 1600, Ramos Mejía", cp: "1704" },
+  // Productos que NO se venden en cada tienda (mismo catálogo para Nací Reina y Todo20 Calzados). Poner los ids.
+  excluirEn: { nacireina: [], todo20: [] },
 
   // Descuento por monto: cuando los productos suman "desde" o más, se descuenta "porcentaje" a cada producto.
   // (No se aplica al envío.) desde: 0 = sin descuento.

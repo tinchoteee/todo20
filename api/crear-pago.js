@@ -1,5 +1,6 @@
 // Crea el cobro en Mercado Pago (Checkout Pro) para el pedido del carrito: el cliente paga en la página de Mercado Pago.
 // Variable de entorno necesaria en Vercel: MP_ACCESS_TOKEN (credencial de producción de Mercado Pago).
+const M = require("./_marca.js");
 const { armarPedido, leerBody, baseDe } = require("./_pedido.js");
 
 module.exports = async function handler(req, res) {
@@ -15,7 +16,7 @@ module.exports = async function handler(req, res) {
       items: pedido.items,
       payer: { name: pedido.cliente.nombre, email: pedido.cliente.email },
       external_reference: pedido.numero,
-      statement_descriptor: "NACI REINA",
+      statement_descriptor: M.descriptor,
       back_urls: { success: `${base}/?pago=aprobado`, pending: `${base}/?pago=pendiente`, failure: `${base}/?pago=rechazado` },
       auto_return: "approved",
       notification_url: pedido.notificationUrl,

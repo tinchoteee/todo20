@@ -3,6 +3,7 @@
 //   GET                                               → { ajustes, pedidos, config }
 //   POST { accion: "guardar", ajustes, pares }       → guarda precios, agotados y los pares por talle que cambiaron
 //   POST { accion: "estado", numero, estado }        → marca un pedido (ej: "entregado")
+const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const db = require("./_db.js");
 const { login, permisoValido } = require("./_admin.js");
@@ -73,13 +74,13 @@ module.exports = async function handler(req, res) {
           tarjetaEnPagina: Boolean(process.env.MP_ACCESS_TOKEN && process.env.MP_PUBLIC_KEY),
           zipnova: Boolean(process.env.ZIPNOVA_API_TOKEN && process.env.ZIPNOVA_API_SECRET && process.env.ZIPNOVA_ACCOUNT_ID),
           envioAutomatico: process.env.ZIPNOVA_CREAR_ENVIOS !== "no",
-          zipnovaError: await db.leer("nacireina:zipnova-error"),
+          zipnovaError: await db.leer(M.pre + "zipnova-error"),
           whatsapp: {
             ycloud: Boolean(process.env.YCLOUD_API_KEY && process.env.YCLOUD_WEBHOOK_SECRET),
             numero: Boolean(String(process.env.WHATSAPP_AVISOS_NUMERO || "").replace(/\D/g, "")),
-            evento: await db.leer("nacireina:wa:estado:evento"),
-            reenvio: await db.leer("nacireina:wa:estado:reenvio"),
-            error: await db.leer("nacireina:wa:estado:error")
+            evento: await db.leer(M.pre + "wa:estado:evento"),
+            reenvio: await db.leer(M.pre + "wa:estado:reenvio"),
+            error: await db.leer(M.pre + "wa:estado:error")
           },   // último error al cotizar (null = anda bien)
           emails: Boolean(process.env.RESEND_API_KEY && process.env.AVISOS_EMAIL),
           transferencia: Boolean(process.env.TRANSFERENCIA_ALIAS || process.env.TRANSFERENCIA_CBU)
@@ -91,7 +92,7 @@ module.exports = async function handler(req, res) {
 
     if (body.accion === "guardar") {
       const ajustes = limpiarAjustes(body.ajustes);
-      await db.guardar("nacireina:ajustes", ajustes);
+      await db.guardar(M.pre + "ajustes", ajustes);
       await db.cambiarPares(limpiarPares(body.pares));   // solo los talles que se tocaron: no pisa ventas recientes
       olvidarCache();
       return res.status(200).json({ ok: true, ajustes, pares: await db.leerPares() });
