@@ -26,7 +26,9 @@ const MARCA = {
 fs.rmSync(SALIDA, { recursive: true, force: true });
 fs.mkdirSync(SALIDA, { recursive: true });
 const copiar = (de, a = de) => fs.cpSync(path.join(RAIZ, de), path.join(SALIDA, a), { recursive: true });
-["fotos", "img", "productos.js", "ajustes.js", "tienda.js", "estilos.css", "admin.js", "admin.css"]
+["fotos", "img", "productos.js", "ajustes.js", "tienda.js", "estilos.css", "admin.js", "admin.css",
+  // club de puntos (puntos.html para clientes, puntos-local.html para el local)
+  "puntos.html", "puntos-local.html", "puntos.css", "puntos.js", "puntos-api.js", "puntos-local.js", "puntos-logica.js"]
   .filter(f => fs.existsSync(path.join(RAIZ, f))).forEach(f => copiar(f));
 fs.copyFileSync(path.join(AQUI, "todo20.css"), path.join(SALIDA, "todo20.css"));
 fs.copyFileSync(path.join(AQUI, "todo20.js"), path.join(SALIDA, "todo20.js"));
@@ -78,6 +80,7 @@ html = reemplazar(html, [
   ['<div class="wrap">\n        <div class="hero-txt">', '<div class="t20-gigante" aria-hidden="true"><span class="calado">Todo</span><span class="solido">20<span class="sello"><img src="img/logo-todo20.png" alt=""></span></span></div>\n      <div class="wrap">\n        <div class="hero-txt">'],
   [/<span>Pisá fuerte<\/span>/g, "<span>Todo lo que pisás</span>"],
   [/<i>♛<\/i>/g, "<i>●</i>"],
+  ['<a href="#ayuda">Preguntas frecuentes</a>', '<a href="puntos.html">Club de puntos</a>\n      <a href="#ayuda">Preguntas frecuentes</a>'],
   [/<span class="hueco">Calzado con actitud<\/span>/g, '<span class="hueco">Precio de local</span>'],
   ["Calzado para <span class=\"hueco\">todos</span> los que <em>pisan fuerte</em> cada día.", "Calzado para <span class=\"hueco\">todos</span> los días, <em>al precio de siempre</em>."],
   ["https://www.instagram.com/nacireinacalzados/", INSTAGRAM],

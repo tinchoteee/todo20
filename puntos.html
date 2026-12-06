@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Club Todo20 · Sumá puntos y llevate premios</title>
+<meta name="description" content="El club de puntos de Todo20 Calzados: cada compra suma puntos que canjeás por descuentos, medias y calzado gratis en el local.">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="icon" href="img/logo-todo20.png" type="image/png">
+<link rel="apple-touch-icon" href="img/logo-todo20.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="puntos.css">
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <a class="marca" href="/" aria-label="Ir a la tienda"><img src="img/logo-todo20.png" alt="" width="40" height="40"><span>CLUB <b>TODO20</b></span></a>
+    <button class="btn-texto" id="salir" hidden>Salir</button>
+  </header>
+
+  <div class="aviso-demo" id="avisoDemo" hidden>Modo prueba: los datos quedan guardados solo en este navegador.</div>
+
+  <main id="cargando" class="cargando"><span class="giro"></span></main>
+
+  <!-- ===== Sin cuenta ===== -->
+  <main id="fuera" hidden>
+    <section class="portada">
+      <p class="chico">Club de puntos</p>
+      <h1>Comprá.<br>Sumá.<br><em>Llevatelo gratis.</em></h1>
+      <p class="regla">Cada <b id="reglaPesos">$10.000</b> que gastás en el local = <b id="reglaPuntos">1 punto</b>.</p>
+      <p class="regalo" id="reglaRegalo" hidden></p>
+    </section>
+
+    <section class="caja">
+      <div class="pestanas" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="alta">Crear mi cuenta</button>
+        <button role="tab" aria-selected="false" data-tab="entrar">Ya tengo cuenta</button>
+      </div>
+      <form id="fAlta" class="form" autocomplete="on" novalidate>
+        <label>Tu nombre<input class="in" name="nombre" autocomplete="given-name" maxlength="40" required placeholder="Ej. Sofía"></label>
+        <label>Tu celular<input class="in" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="11 2345 6789"></label>
+        <label>Elegí un PIN de 4 números<input class="in pin" name="pin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="new-password" required placeholder="••••"></label>
+        <p class="ayuda">Con tu celular y tu PIN entrás a ver tus puntos. No lo compartas.</p>
+        <button class="btn" type="submit">Crear cuenta y empezar a sumar</button>
+        <p class="error" role="alert"></p>
+      </form>
+      <form id="fEntrar" class="form" autocomplete="on" novalidate hidden>
+        <label>Tu celular<input class="in" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="11 2345 6789"></label>
+        <label>Tu PIN<input class="in pin" name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" required placeholder="••••"></label>
+        <button class="btn" type="submit">Entrar</button>
+        <p class="ayuda">¿Te olvidaste el PIN? Pedí uno nuevo en el local.</p>
+        <p class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="seccion">
+      <h2>Premios</h2>
+      <ul class="premios" id="premiosFuera"></ul>
+    </section>
+    <section class="seccion como">
+      <h2>Cómo funciona</h2>
+      <ol id="pasosFuera"></ol>
+    </section>
+  </main>
+
+  <!-- ===== Con cuenta ===== -->
+  <main id="dentro" hidden>
+    <section class="tarjeta" id="tarjeta">
+      <div class="tarjeta-arriba">
+        <span class="hola">Hola, <b id="nombre"></b></span>
+        <span class="socio">Socio <b id="codigo"></b></span>
+      </div>
+      <div class="saldo"><span id="saldo">0</span><small id="saldoTxt">puntos</small></div>
+      <div class="progreso" id="progreso">
+        <div class="pista"><div class="relleno" id="relleno"></div></div>
+        <p id="progresoTxt"></p>
+      </div>
+      <p class="mostrar">En la caja decí tu celular o mostrá este código para sumar.</p>
+    </section>
+
+    <div class="alerta" id="alertaVence" hidden></div>
+
+    <section class="seccion" id="secVales" hidden>
+      <h2>Tus premios para retirar</h2>
+      <div id="vales"></div>
+    </section>
+
+    <section class="seccion">
+      <h2>Premios</h2>
+      <ul class="premios" id="premios"></ul>
+    </section>
+
+    <section class="seccion">
+      <h2>Tus movimientos</h2>
+      <ul class="movs" id="movs"></ul>
+    </section>
+
+    <section class="seccion como">
+      <h2>Cómo funciona</h2>
+      <ol id="pasos"></ol>
+    </section>
+  </main>
+
+  <footer class="pie">Todo20 Calzados · Av. de Mayo 1614, Ramos Mejía · <a href="/">Ver la tienda</a></footer>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="modalTit">
+    <div id="modalCuerpo"></div>
+  </div>
+</div>
+
+<script src="puntos-logica.js"></script>
+<script src="puntos-api.js"></script>
+<script src="puntos.js"></script>
+</body>
+</html>

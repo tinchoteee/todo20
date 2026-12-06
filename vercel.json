@@ -1,6 +1,9 @@
 {
   "rewrites": [
-    { "source": "/api/opiniones", "destination": "/api/carrito?op=opiniones" }
+    { "source": "/api/opiniones", "destination": "/api/carrito?op=opiniones" },
+    { "source": "/api/puntos", "destination": "/api/carrito?op=puntos" },
+    { "source": "/club", "destination": "/puntos.html" },
+    { "source": "/club/local", "destination": "/puntos-local.html" }
   ],
   "functions": {
     "api/whatsapp.js": { "maxDuration": 60 }
@@ -30,7 +33,7 @@
       ]
     },
     {
-      "source": "/admin.html",
+      "source": "/(admin|puntos-local).html",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -43,7 +46,7 @@
       ]
     },
     {
-      "source": "/(productos|ajustes|tienda|admin).js",
+      "source": "/(productos|ajustes|tienda|admin|puntos|puntos-api|puntos-local|puntos-logica).js",
       "headers": [
         {
           "key": "Cache-Control",

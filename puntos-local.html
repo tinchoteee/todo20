@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel del club · Todo20</title>
+<meta name="theme-color" content="#0d0d0d">
+<link rel="icon" href="img/logo-todo20.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="puntos.css">
+</head>
+<body class="panel">
+<div class="app">
+  <header class="barra">
+    <span class="marca"><img src="img/logo-todo20.png" alt="" width="40" height="40"><span>PANEL <b>CLUB</b></span></span>
+    <button class="btn-texto" id="salir" hidden>Salir</button>
+  </header>
+  <div class="aviso-demo" id="avisoDemo" hidden>Modo prueba: la contraseña puede ser cualquiera y los datos quedan solo en este navegador.</div>
+
+  <main id="login" class="caja">
+    <form id="fLogin" class="form">
+      <h1 class="tit-panel">Entrá al panel</h1>
+      <label>Contraseña del editor<input class="in" name="clave" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Entrar</button>
+      <p class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="panel" hidden>
+    <nav class="pestanas pestanas-panel" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="cargar">Cargar compra</button>
+      <button role="tab" aria-selected="false" data-tab="canjes">Canjes <span class="burbuja" id="nPend" hidden></span></button>
+      <button role="tab" aria-selected="false" data-tab="clientes">Clientes</button>
+      <button role="tab" aria-selected="false" data-tab="reglas">Premios</button>
+    </nav>
+
+    <!-- Cargar compra -->
+    <section data-panel="cargar">
+      <label class="buscar">Buscar cliente<input class="in" id="busca" type="search" inputmode="search" placeholder="Celular, nombre o N° de socio" autocomplete="off"></label>
+      <ul class="lista" id="resultados"></ul>
+      <div id="ficha" hidden>
+        <div class="ficha-cab">
+          <div><b id="fNombre"></b><small id="fDatos"></small></div>
+          <div class="ficha-saldo"><span id="fSaldo">0</span><small>puntos</small></div>
+        </div>
+        <p class="ficha-extra" id="fExtra"></p>
+        <form id="fCompra" class="form">
+          <label>¿Cuánto gastó?<input class="in grande" name="monto" inputmode="numeric" placeholder="$ 40.000" autocomplete="off" required></label>
+          <p class="vista-previa" id="previa">Escribí el total de la compra.</p>
+          <label>Nota (opcional)<input class="in" name="nota" maxlength="80" placeholder="Ej. 2 pares de borcegos"></label>
+          <button class="btn" type="submit">Sumar puntos</button>
+          <p class="error" role="alert"></p>
+        </form>
+        <details class="mas-opciones">
+          <summary>Más opciones</summary>
+          <form id="fAjuste" class="form fila">
+            <label>Sumar o restar puntos a mano<input class="in" name="puntos" inputmode="numeric" placeholder="Ej. 2 o -1" required></label>
+            <label>Motivo<input class="in" name="nota" maxlength="80" placeholder="Ej. regalo de cumpleaños"></label>
+            <button class="btn btn-borde" type="submit">Aplicar</button>
+            <p class="error" role="alert"></p>
+          </form>
+          <button class="btn btn-borde" id="nuevoPin">Darle un PIN nuevo (si se lo olvidó)</button>
+        </details>
+        <h3 class="sub">Movimientos</h3>
+        <ul class="movs" id="fMovs"></ul>
+      </div>
+    </section>
+
+    <!-- Canjes -->
+    <section data-panel="canjes" hidden>
+      <form id="fVale" class="form fila">
+        <label>Código del canje que te muestra el cliente<input class="in grande mayus" name="codigo" maxlength="8" placeholder="ABC123" autocomplete="off" required></label>
+        <button class="btn" type="submit">Buscar</button>
+        <p class="error" role="alert"></p>
+      </form>
+      <div id="valeEncontrado"></div>
+      <h3 class="sub">Premios esperando que los retiren</h3>
+      <ul class="lista" id="pendientes"></ul>
+    </section>
+
+    <!-- Clientes -->
+    <section data-panel="clientes" hidden>
+      <p class="resumen-clientes" id="resClientes"></p>
+      <div class="filtros"><button class="chip activo" data-filtro="todos">Todos</button><button class="chip" data-filtro="vencen">Puntos por vencer</button><button class="chip" data-filtro="premio">Ya pueden canjear</button></div>
+      <ul class="lista" id="clientes"></ul>
+    </section>
+
+    <!-- Premios y reglas -->
+    <section data-panel="reglas" hidden>
+      <form id="fReglas" class="form">
+        <h3 class="sub">Cómo se suman</h3>
+        <div class="fila2">
+          <label>Cada ($)<input class="in" name="cadaPesos" inputmode="numeric" required></label>
+          <label>se suman (puntos)<input class="in" name="puntosPorTramo" inputmode="numeric" required></label>
+        </div>
+        <div class="fila2">
+          <label>Regalo al crear la cuenta (puntos)<input class="in" name="bienvenida" inputmode="numeric"></label>
+          <label>Los canjes valen (días)<input class="in" name="canjeDias" inputmode="numeric"></label>
+        </div>
+        <div class="fila2">
+          <label>Vencen si no compra en (días, 0 = nunca)<input class="in" name="venceDias" inputmode="numeric"></label>
+          <label>Avisar cuando falten (días)<input class="in" name="avisoDias" inputmode="numeric"></label>
+        </div>
+        <h3 class="sub">Premios</h3>
+        <div id="listaPremios"></div>
+        <button class="btn btn-borde" type="button" id="agregarPremio">+ Agregar premio</button>
+        <button class="btn" type="submit">Guardar cambios</button>
+        <p class="error" role="alert"></p>
+      </form>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="puntos-logica.js"></script>
+<script src="puntos-api.js"></script>
+<script src="puntos-local.js"></script>
+</body>
+</html>
