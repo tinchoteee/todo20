@@ -16,7 +16,7 @@
     if (cfg.bienvenida > 0) { $("#reglaRegalo").hidden = false; $("#reglaRegalo").textContent = `🎁 Al crear tu cuenta te regalamos ${pts(cfg.bienvenida)}.`; }
     const pasos = [
       "Creá tu cuenta con tu celular (es gratis, tarda 10 segundos).",
-      `Cada vez que comprás en el local decí tu celular: por cada ${pesos(cfg.cadaPesos)} sumás ${pts(cfg.puntosPorTramo)}.`,
+      `Por cada ${pesos(cfg.cadaPesos)} sumás ${pts(cfg.puntosPorTramo)}. En el local decí tu celular; en la página se suman solos si comprás con el mismo celular de tu cuenta.`,
       "Cuando llegás a los puntos de un premio, tocá «Canjear» y mostrá el código en la caja.",
       cfg.venceDias ? `Tus puntos no vencen mientras sigas comprando: si pasan ${cfg.venceDias} días sin compras, se pierden.` : "Tus puntos no vencen."
     ];
@@ -72,7 +72,7 @@
     if (v && v.alerta) {
       a.hidden = false;
       a.className = "alerta" + (v.dias <= 7 ? " urgente" : "");
-      a.innerHTML = `⏳ <b>${v.dias === 0 ? "¡Tus puntos vencen hoy!" : `Tus ${pts(resumen.saldo)} vencen en ${v.dias} ${v.dias === 1 ? "día" : "días"}`}</b> (${fecha(v.fecha, true)}). Pasá por el local: con cualquier compra se renuevan todos.`;
+      a.innerHTML = `⏳ <b>${v.dias === 0 ? "¡Tus puntos vencen hoy!" : `Tus ${pts(resumen.saldo)} vencen en ${v.dias} ${v.dias === 1 ? "día" : "días"}`}</b> (${fecha(v.fecha, true)}). Con cualquier compra, en el local o en la página, se renuevan todos.`;
     } else if (v) {
       a.hidden = false; a.className = "alerta suave";
       a.innerHTML = `Tus puntos están a salvo hasta el ${fecha(v.fecha, true)}. Cada compra los renueva.`;
@@ -157,7 +157,7 @@
       window.scrollTo(0, 0);
       if (accion === "alta" && r.socio.saldo > 0) modal(`<div class="festejo" aria-hidden="true">🎁</div><h3 id="modalTit">¡Bienvenido/a al club!</h3>
         <p>Ya tenés <b>${pts(r.socio.saldo)}</b> de regalo. Tu número de socio es <b>${esc(r.socio.codigo)}</b>.</p>
-        <p class="ayuda">En tu próxima compra decí tu celular en la caja y sumás más.</p>
+        <p class="ayuda">En tu próxima compra decí tu celular en la caja, o comprá en la página con este celular, y sumás más.</p>
         <div class="modal-botones"><button class="btn" data-cerrar>¡Vamos!</button></div>`);
     } catch (e) { err.textContent = e.message; }
     btn.disabled = false;

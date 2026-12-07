@@ -22,7 +22,7 @@
     const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const pts = n => `${n} ${n === 1 ? "punto" : "puntos"}`;
     const pintar = cfg => {
-      document.getElementById("t20ClubRegla").innerHTML = `Cada <b>$${cfg.cadaPesos.toLocaleString("es-AR")}</b> que gastás en el local = <b>${pts(cfg.puntosPorTramo)}</b>.` +
+      document.getElementById("t20ClubRegla").innerHTML = `Cada <b>$${cfg.cadaPesos.toLocaleString("es-AR")}</b> que gastás en el local o en la página = <b>${pts(cfg.puntosPorTramo)}</b>.` +
         (cfg.bienvenida > 0 ? ` Y al anotarte te regalamos ${pts(cfg.bienvenida)}.` : "");
       premiosClub.innerHTML = cfg.premios.filter(p => p.activo !== false).sort((a, b) => a.puntos - b.puntos).slice(0, 4)
         .map(p => `<li><span class="e" aria-hidden="true">${esc(p.emoji)}</span><b>${esc(p.nombre)}</b><span class="p">${p.puntos}<small>pts</small></span></li>`).join("");

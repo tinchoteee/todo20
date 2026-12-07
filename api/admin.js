@@ -135,6 +135,11 @@ module.exports = async function handler(req, res) {
             aviso = cambios.envioError;
           }
         }
+        // Club de puntos (Todo20): suma los puntos de la compra a la cuenta del cliente (una sola vez por pedido)
+        if (body.estado === "pagado" && d.cliente) {
+          const club = await require("./_puntos.js").sumarPorCompraWeb({ numero, telefono: d.cliente.telefono, monto: d.subtotal });
+          if (club) aviso = [aviso, `Club de puntos: ${club.conCuenta ? `se le sumaron ${club.puntos} puntos.` : `ganó ${club.puntos} puntos (se le suman cuando se cree la cuenta con su celular).`}`].filter(Boolean).join(" ");
+        }
       }
       await db.actualizarPedido(numero, cambios);
       return res.status(200).json({ ok: true, pedido: { ...pedido, ...cambios }, aviso });
