@@ -77,6 +77,8 @@ function htmlRecordatorio({ nombre, lineas, link, baja }) {
 module.exports = async function handler(req, res) {
   // Las opiniones entran por acá (vercel.json manda /api/opiniones a esta función): el plan gratis de Vercel permite 12 funciones
   if ((req.query || {}).op === "opiniones") return require("./_opiniones.js")(req, res);
+  // Club de puntos (Todo20), igual: /api/puntos → acá
+  if ((req.query || {}).op === "puntos") return require("./_puntos.js")(req, res);
   // Link de baja del email
   if (req.method === "GET") {
     const q = req.query || {}, email = limpio(q.baja);
