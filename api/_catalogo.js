@@ -31,7 +31,7 @@ async function aplicarAumentos() {
 
 // Precios fijados por el dueño: pisan una sola vez el precio que haya en el editor para ese modelo
 // (y los precios por color), así manda el de productos.js. Después se puede volver a cambiar desde el editor.
-const PRECIOS_FIJOS = [{ id: "2026-12-07-animal-print", ids: [69, 70] }];
+const PRECIOS_FIJOS = [{ id: "2026-12-07-animal-print", ids: [69, 70] }, { id: "2026-12-07-panchas", ids: [71] }];
 async function aplicarPreciosFijos() {
   if (!db.hayDB()) return;
   for (const pf of PRECIOS_FIJOS) {
