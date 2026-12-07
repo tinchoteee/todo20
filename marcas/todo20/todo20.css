@@ -193,3 +193,7 @@ footer{background:#080808;border-top:2px solid var(--rosa)}
   .t20-club{grid-template-columns:1fr;padding:24px 18px;gap:20px}
   .t20-club .btn{width:100%;text-align:center}
 }
+
+/* Club de puntos en el carrito, el checkout y el "gracias" */
+.aviso-club{background:rgba(255,107,0,.1);border-color:#FF6B00;color:#fff}
+.aviso-club a{color:#FF6B00}

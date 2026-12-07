@@ -129,6 +129,8 @@ async function procesarPagoAprobado(pago) {
   if (cliente.email) await require("./carrito.js").cancelarRecordatorio(cliente.email, { compro: true });
   // Y unos días después se le pide su opinión
   await require("./_opiniones.js").pedirOpinion({ numero, email: cliente.email, nombre: cliente.nombre, productos: m.productos, retiro: entrega.tipo === "local" });
+  // Club de puntos (Todo20): la compra de la página suma puntos sola, por el celular del cliente
+  const club = await require("./_puntos.js").sumarPorCompraWeb({ numero, telefono: cliente.telefono, monto: m.subtotal });
 
   if (process.env.RESEND_API_KEY) {
     const lista = `<ul>${detalle.map(d => `<li>${esc(d)}</li>`).join("")}</ul>`;
@@ -147,7 +149,8 @@ async function procesarPagoAprobado(pago) {
           <h3>Productos</h3>${lista}
           ${stock.length ? `<h3>Stock después de esta venta</h3><ul>${stock.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
           <h3>Cliente</h3><p>${esc(cliente.nombre)}${cliente.dni ? " · DNI " + esc(cliente.dni) : ""}<br>Tel: ${esc(cliente.telefono)}${cliente.email ? "<br>" + esc(cliente.email) : ""}</p>
-          <h3>Entrega</h3><p>${textoEntrega(entrega)}</p>`
+          <h3>Entrega</h3><p>${textoEntrega(entrega)}</p>
+          ${club ? `<p>⭐ Club de puntos: ${club.conCuenta ? `se le sumaron <b>${club.puntos}</b> puntos a su cuenta.` : `ganó <b>${club.puntos}</b> puntos; se le suman cuando se cree la cuenta con ese celular.`}</p>` : ""}`
       });
     }
     // Al cliente solo se le puede escribir con un dominio propio verificado en Resend
@@ -159,6 +162,7 @@ async function procesarPagoAprobado(pago) {
           <p>Recibimos tu pago de <b>${pesos(pago.transaction_amount)}</b>. Tu número de pedido es <b>${esc(numero)}</b>.</p>
           ${lista}
           <p><b>Entrega:</b> ${textoEntrega(entrega)}</p>
+          ${club ? `<p>⭐ <b>Club de puntos:</b> ${club.conCuenta ? `con esta compra sumaste <b>${club.puntos}</b> puntos. Mirá tu saldo y tus premios en ${M.web}/club` : `con esta compra ganaste <b>${club.puntos}</b> puntos. Creá tu cuenta gratis en ${M.web}/club con este mismo celular y se te suman solos.`}</p>` : ""}
           <p>${entrega.tipo === "local" ? "Te avisamos cuando esté listo para retirar." : "Te vamos a mandar el número de seguimiento del correo cuando lo despachemos."}</p>
           <p>Cualquier consulta, respondé este email o escribinos por WhatsApp.<br>${M.nombreLargo} · ${esc(CATALOGO.local.direccion)}</p>`
       });

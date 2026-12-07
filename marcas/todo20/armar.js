@@ -17,7 +17,7 @@ const INSTAGRAM = "https://www.instagram.com/todo20calzados.rm/";
 const WHATSAPP = process.env.WHATSAPP_TODO20 || "5491169490396";   // WhatsApp del dueño (11 6949 0396), solo en Todo20
 
 const MARCA = {
-  id: "todo20", nombre: "Todo20", nombreLargo: "Todo20 Calzados", efectos3d: false,
+  id: "todo20", nombre: "Todo20", nombreLargo: "Todo20 Calzados", efectos3d: false, club: true,
   simbolos: ["●", "★", "✦", "●", "♥"], colores: ["#F26A0F", "#111111"], emoji: "🧡", instagram: INSTAGRAM,
   ...(WHATSAPP ? { whatsapp: WHATSAPP } : {})
 };
@@ -98,7 +98,7 @@ html = reemplazar(html, [
         <div class="t20-club-txt">
           <p class="t20-club-chico">${ESTRELLA} Club Todo20 · gratis</p>
           <h2 id="t20ClubTit">Comprá. Sumá.<br><em>Llevatelo gratis.</em></h2>
-          <p class="t20-club-regla" id="t20ClubRegla">Cada compra en el local suma puntos que cambiás por descuentos, medias y calzado gratis.</p>
+          <p class="t20-club-regla" id="t20ClubRegla">Cada compra en el local o en la página suma puntos que cambiás por descuentos, medias y calzado gratis.</p>
           <a class="btn btn-rosa" href="puntos.html">Unirme al club</a>
           <a class="t20-club-ya" href="puntos.html">Ya soy socio: ver mis puntos</a>
         </div>

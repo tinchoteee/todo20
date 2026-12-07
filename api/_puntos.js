@@ -13,6 +13,8 @@
 //   puntos:codigo:<cód>   código de socio → tel
 //   puntos:vale:<cód>     cada canje (vale para mostrar en el local)
 //   puntos:pendientes     set con los vales sin usar
+//   puntos:web:<pedido>   compra de la página que ya sumó puntos (para no sumarla dos veces)
+//   puntos:espera:<tel>   compras de la página de alguien que todavía no tiene cuenta (se suman al crearla)
 const M = require("./_marca.js");
 const crypto = require("crypto");
 const db = require("./_db.js");
@@ -52,7 +54,20 @@ async function limite(clave, max, segundos) {
 }
 
 // ---------- base de datos ----------
-const leerCfg = async () => L.config(await db.leer(P + "cfg"));
+// Cambios de premios pedidos por el dueño que hay que pasar una sola vez a la configuración ya guardada
+const CAMBIOS_PREMIOS = [{ clave: "2026-12-07", puntos: { off10: 12, off20: 18 } }];
+async function leerCfg() {
+  let guardada = await db.leer(P + "cfg");
+  if (guardada && Array.isArray(guardada.premios)) {
+    for (const c of CAMBIOS_PREMIOS) {
+      if (await db.comando("SET", P + "cambio:" + c.clave, "1", "NX") !== "OK") continue;
+      guardada.premios.forEach(p => { if (c.puntos[p.id]) p.puntos = c.puntos[p.id]; });
+      guardada = L.config(guardada);
+      await db.guardar(P + "cfg", guardada);
+    }
+  }
+  return L.config(guardada);
+}
 const leerSocio = tel => db.leer(P + "socio:" + tel);
 async function guardarSocio(s) {
   await db.guardar(P + "socio:" + s.tel, s);
@@ -192,11 +207,68 @@ async function local(accion, b, q) {
       return { vales: vales.sort((a, b) => b.creado - a.creado) };
     }
     case "local-config": {
-      if (b.cfg) await db.guardar(P + "cfg", L.config(b.cfg));
+      if (b.cfg) {
+        await leerCfg();   // pasa antes los cambios pendientes, así no pisan lo que el dueño guarda ahora
+        for (const c of CAMBIOS_PREMIOS) await db.comando("SET", P + "cambio:" + c.clave, "1");
+        await db.guardar(P + "cfg", L.config(b.cfg));
+      }
       return { cfg: await leerCfg() };
     }
   }
   throw error("Acción desconocida.", 404);
+}
+
+// ---------- compras de la página (automático) ----------
+// Lo llaman _procesar.js (pago aprobado en Mercado Pago) y admin.js (transferencia marcada como Pagado).
+// Se busca la cuenta por el celular que el cliente puso en la compra. Si todavía no tiene cuenta,
+// los puntos quedan guardados y se suman solos cuando se la crea con ese celular. Una sola vez por pedido.
+const ESPERA = 180 * 86400;   // segundos que se guardan los puntos de alguien sin cuenta
+async function sumarPorCompraWeb({ numero, telefono, monto }) {
+  try {
+    if (!activo() || !db.hayDB() || !numero) return null;
+    const tel = L.normalizarTel(telefono);
+    monto = Math.round(Number(monto) || 0);
+    if (!tel || monto <= 0) return null;
+    const cfg = await leerCfg();
+    const puntos = L.puntosPorCompra(monto, cfg);
+    if (puntos <= 0) return null;
+    if (await db.comando("SET", P + "web:" + numero, tel, "NX") !== "OK") return null;   // ya se sumó
+    const nota = "Compra en la web " + numero;
+    const conCuenta = await conCandado(tel, async () => {
+      const s = await leerSocio(tel);
+      if (!s) return false;
+      L.acreditar(s, { monto, nota, ahora: Date.now(), cfg });
+      await guardarSocio(s);
+      return true;
+    });
+    if (!conCuenta) {
+      await db.comando("RPUSH", P + "espera:" + tel, JSON.stringify({ numero, monto, fecha: Date.now() }));
+      await db.comando("EXPIRE", P + "espera:" + tel, ESPERA);
+    }
+    return { puntos, conCuenta };
+  } catch (e) {
+    console.error("No se pudieron sumar los puntos de la compra", numero, e.message);
+    return null;
+  }
+}
+// Al crear la cuenta: suma las compras de la página que hizo antes con ese celular
+async function sumarEnEspera(s, cfg, ahora) {
+  const k = P + "espera:" + s.tel;
+  const lista = (await db.comando("LRANGE", k, 0, -1)) || [];
+  if (!lista.length) return;
+  await db.comando("DEL", k);
+  for (const txt of lista) {
+    try {
+      const c = JSON.parse(txt);
+      if (c.fecha && ahora - c.fecha > ESPERA * 1000) continue;
+      L.acreditar(s, { monto: c.monto, nota: "Compra en la web " + c.numero, ahora, cfg });
+    } catch (e) { console.error("Compra en espera mal guardada", s.tel, e.message); }
+  }
+}
+// Para mostrar en el email y en la página: cuántos puntos da un monto
+async function puntosPorMonto(monto) {
+  if (!activo() || !db.hayDB()) return 0;
+  try { return L.puntosPorCompra(monto, await leerCfg()); } catch (e) { return 0; }
 }
 
 // ---------- entrada ----------
@@ -235,6 +307,7 @@ module.exports = async function handler(req, res) {
       if (!(await db.guardarSiNoExiste(P + "socio:" + tel, s))) throw error("Ya hay una cuenta con ese celular. Tocá \"Ya tengo cuenta\".", 409);
       s.codigo = await codigoLibre();
       await db.guardar(P + "codigo:" + s.codigo, tel);
+      await sumarEnEspera(s, cfg, ahora);
       await guardarSocio(s);
       return res.status(200).json({ sesion: crearSesion(s), ...(await vista(s, cfg, ahora)) });
     }
@@ -280,4 +353,7 @@ module.exports = async function handler(req, res) {
   }
 };
 
+module.exports.sumarPorCompraWeb = sumarPorCompraWeb;
+module.exports.puntosPorMonto = puntosPorMonto;
+module.exports.activo = activo;
 module.exports.interno = { cifrarPin, pinOk, crearSesion, leerSesion };
