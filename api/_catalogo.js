@@ -29,10 +29,34 @@ async function aplicarAumentos() {
   }
 }
 
+// Precios fijados por el dueño: pisan una sola vez el precio que haya en el editor para ese modelo
+// (y los precios por color), así manda el de productos.js. Después se puede volver a cambiar desde el editor.
+const PRECIOS_FIJOS = [{ id: "2026-12-07-animal-print", ids: [69, 70] }];
+async function aplicarPreciosFijos() {
+  if (!db.hayDB()) return;
+  for (const pf of PRECIOS_FIJOS) {
+    if (!(await db.guardarSiNoExiste(`${M.pre}precio-fijo:${pf.id}`, { fecha: new Date().toISOString() }))) continue;
+    try {
+      const aj = await db.leer(M.pre + "ajustes", {}) || {};
+      for (const id of pf.ids) {
+        const p = (aj.productos || {})[id];
+        if (!p) continue;
+        delete p.precio;
+        for (const c of Object.values(p.colores || {})) delete c.precio;
+      }
+      await db.guardar(M.pre + "ajustes", aj);
+    } catch (e) {
+      await db.comando("DEL", `${M.pre}precio-fijo:${pf.id}`).catch(() => {});
+      throw e;
+    }
+  }
+}
+
 // Precios y agotados del editor + los pares que hay de cada talle
 async function leerAjustes() {
   let ajustes = {}, pares = {};
   try { await aplicarAumentos(); } catch (e) { console.error("No se pudo aplicar el aumento", e.message); }
+  try { await aplicarPreciosFijos(); } catch (e) { console.error("No se pudo fijar el precio", e.message); }
   try { ajustes = await db.leer(M.pre + "ajustes", {}) || {}; }
   catch (e) { console.error("No se pudieron leer los ajustes", e.message); }
   try { pares = await db.leerPares(); }
