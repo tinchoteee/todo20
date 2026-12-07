@@ -89,10 +89,28 @@ html = reemplazar(html, [
   [/Nací Reina Calzados/g, "Todo20 Calzados"],
   [/Nací Reina/g, "Todo20"],
 ]);
+// Club de puntos a la vista: botón en el encabezado y franja después del catálogo (todo20.js completa las reglas)
+const ESTRELLA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
+html = reemplazar(html, [
+  ['<a class="btn-carrito btn-buscar" href="#catalogo" id="irABuscar"', `<a class="t20-club-btn" href="puntos.html" aria-label="Club de puntos: sumá puntos con cada compra">${ESTRELLA}<span>Club</span></a>\n    <a class="btn-carrito btn-buscar" href="#catalogo" id="irABuscar"`],
+  ['    <div class="wrap">\n      <div class="ventajas">', `    <div class="wrap">
+      <section class="t20-club" aria-labelledby="t20ClubTit">
+        <div class="t20-club-txt">
+          <p class="t20-club-chico">${ESTRELLA} Club Todo20 · gratis</p>
+          <h2 id="t20ClubTit">Comprá. Sumá.<br><em>Llevatelo gratis.</em></h2>
+          <p class="t20-club-regla" id="t20ClubRegla">Cada compra en el local suma puntos que cambiás por descuentos, medias y calzado gratis.</p>
+          <a class="btn btn-rosa" href="puntos.html">Unirme al club</a>
+          <a class="t20-club-ya" href="puntos.html">Ya soy socio: ver mis puntos</a>
+        </div>
+        <ul class="t20-club-premios" id="t20ClubPremios" aria-label="Premios del club"></ul>
+      </section>
+      <div class="ventajas">`],
+]);
+
 // cinta transportadora de calzado al final de la portada (la llena todo20.js) y su script
 html = reemplazar(html, [
   [/(<div class="puntos" id="heroPuntos"[^>]*><\/div>\s*<\/div>\s*<\/div>)/, '$1\n      <div class="t20-cinta" aria-label="Novedades"><div class="t20-pista"></div></div>'],
-  ['<script src="tienda.js"></script>', '<script src="tienda.js"></script>\n<script src="todo20.js"></script>'],
+  ['<script src="tienda.js"></script>', '<script src="tienda.js"></script>\n<script src="puntos-logica.js"></script>\n<script src="todo20.js"></script>'],
 ]);
 fs.writeFileSync(path.join(SALIDA, "index.html"), html);
 
