@@ -926,6 +926,7 @@ async function actualizarStock() {
     const ajustes = await r.json();
     escribir("nacireina-stock", ajustes);
     PRODUCTOS = aplicarAjustes(CATALOGO.productos, ajustes);
+    if (window.t20Cinta) window.t20Cinta();
     // Si en el carrito hay más pares de los que quedan, se baja a los que hay
     let bajo = false;
     for (const i of carrito) { const p = producto(i.id); const m = p ? maxCant(p, i.color, i.talle) : 10; if (m > 0 && i.cant > m) { i.cant = m; bajo = true; } }

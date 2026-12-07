@@ -15,7 +15,7 @@ const ROSA = 0xE0157F, ORO = 0xF2C46B, TINTA = 0x1F0A16;
 
 function productosParaAnillo() {
   // Más nuevos primero, una foto por modelo. Sin las retro Reina (diseño de tres tiras: no va en publicidad)
-  const lista = (window.CATALOGO && CATALOGO.productos || []).filter(p => !p.oculto && p.id !== 31 && (p.colores || []).some(c => c.foto));
+  const lista = (typeof PRODUCTOS !== "undefined" ? PRODUCTOS : (window.CATALOGO && CATALOGO.productos || [])).filter(p => !p.oculto && p.id !== 31 && (p.colores || []).some(c => c.foto));
   const vistos = new Set(), out = [];
   for (const p of [...lista].sort((a, b) => b.id - a.id)) {
     const foto = p.colores.find(c => c.foto).foto;

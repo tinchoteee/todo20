@@ -23,6 +23,7 @@ function limpiarAjustes(entrada) {
     const precio = Math.round(Number(a.precio));
     if (precio > 0 && precio <= 10000000) r.precio = precio;
     if (a.agotado) r.agotado = true;
+    if (a.eliminado) r.eliminado = true;   // "Sacar de la tienda" del editor
     const colores = {};
     for (const c of p.colores || []) {
       const ac = a.colores && a.colores[c.id]; if (!ac) continue;

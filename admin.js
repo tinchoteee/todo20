@@ -95,6 +95,7 @@ function limpio(a) {
     const r = {};
     if (p.precio > 0) r.precio = Math.round(p.precio);
     if (p.agotado) r.agotado = true;
+    if (p.eliminado) r.eliminado = true;
     const cols = {};
     for (const [cid, c] of Object.entries(p.colores || {})) {
       const rc = {};
@@ -111,9 +112,15 @@ function limpio(a) {
 
 function ficha(p) {
   const a = ajustes.productos[p.id] || {};
+  // Sacado de la tienda: ficha chiquita con el botón para volver a mostrarlo
+  if (a.eliminado) return `<article class="ficha eliminada" data-id="${p.id}">
+    <div class="ficha-h"><img src="${esc(fotoDe(p))}" alt=""><div><b>${esc(p.nombre)}</b><small>No se ve en la tienda</small></div></div>
+    <button class="btn btn-borde" data-restaurar>↩ Volver a mostrar en la tienda</button>
+  </article>`;
   const precio = a.precio > 0 ? a.precio : p.precio;
   return `<article class="ficha${a.agotado ? " off" : ""}${cambiado(p.id) ? " cambiada" : ""}" data-id="${p.id}">
-    <div class="ficha-h"><img src="${esc(fotoDe(p))}" alt=""><div><b>${esc(p.nombre)}</b><small>${esc(p.cat)}</small></div></div>
+    <div class="ficha-h"><img src="${esc(fotoDe(p))}" alt=""><div><b>${esc(p.nombre)}</b><small>${esc(p.cat)}</small></div>
+      <button class="sacar" data-eliminar aria-label="Sacar ${esc(p.nombre)} de la tienda" title="Sacar de la tienda">🗑</button></div>
     <label class="fila-precio"><span style="font-weight:600">Precio $</span>
       <input class="in" inputmode="numeric" data-precio value="${precio > 0 ? precio : ""}" placeholder="Consultar" aria-label="Precio de ${esc(p.nombre)}"></label>
     <label class="interruptor">Modelo agotado <input type="checkbox" class="sw" data-agotado${a.agotado ? " checked" : ""}></label>
@@ -132,7 +139,11 @@ function ficha(p) {
 }
 function pintarStock() {
   const q = $("#buscar").value.trim().toLowerCase();
-  $("#listaProd").innerHTML = PRODUCTOS.filter(p => !q || p.nombre.toLowerCase().includes(q) || p.cat.includes(q)).map(ficha).join("")
+  const lista = PRODUCTOS.filter(p => !q || p.nombre.toLowerCase().includes(q) || p.cat.includes(q));
+  const fuera = p => Boolean((ajustes.productos[p.id] || {}).eliminado);
+  const sacados = lista.filter(fuera);
+  $("#listaProd").innerHTML = (lista.filter(p => !fuera(p)).map(ficha).join("")
+    + (sacados.length ? `<h3 class="titulo-sacados">Sacados de la tienda (${sacados.length})</h3>` + sacados.map(ficha).join("") : ""))
     || `<p class="ayuda">No hay productos con “${esc(q)}”.</p>`;
   actualizarBarra();
 }
@@ -149,6 +160,15 @@ function actualizarBarra() {
 }
 $("#buscar").addEventListener("input", pintarStock);
 
+// Sacar un producto de la tienda (o volver a mostrarlo): se guarda en el momento
+$("#listaProd").addEventListener("click", async e => {
+  const b = e.target.closest("[data-eliminar], [data-restaurar]"); if (!b) return;
+  const id = +b.closest(".ficha").dataset.id, p = PRODUCTOS.find(x => x.id === id);
+  const sacar = b.matches("[data-eliminar]");
+  if (sacar && !confirm(`¿Sacar “${p.nombre}” de la tienda ${MARCA.nombre}?\n\nDeja de verse y nadie lo puede comprar. Lo podés volver a mostrar cuando quieras desde abajo de todo de esta lista.`)) return;
+  aj(id).eliminado = sacar || undefined;
+  await guardarTodo(sacar ? `✓ “${p.nombre}” ya no se ve en la tienda.` : `✓ “${p.nombre}” se ve de nuevo en la tienda.`);
+});
 $("#listaProd").addEventListener("click", e => {
   const chip = e.target.closest(".chip"); if (!chip) return;
   const id = +chip.closest(".ficha").dataset.id, cid = chip.closest(".color-box").dataset.cid, t = +chip.dataset.talle;
@@ -195,17 +215,18 @@ $("#listaProd").addEventListener("change", e => {
 });
 
 $("#descartar").addEventListener("click", () => { ajustes = structuredClone(guardado); pares = { ...paresGuardado }; pintarStock(); });
-$("#guardar").addEventListener("click", async () => {
+async function guardarTodo(aviso = "✓ Guardado. La tienda ya muestra los cambios.") {
   const b = $("#guardar"); b.disabled = true; b.textContent = "Guardando…";
   try {
     const d = await api("POST", { accion: "guardar", ajustes: limpio(ajustes), pares: paresCambiados() });
     guardado = d.ajustes; ajustes = structuredClone(guardado);
     paresGuardado = d.pares || {}; pares = { ...paresGuardado };
     pintarStock();
-    avisar("✓ Guardado. La tienda ya muestra los cambios.");
-  } catch (err) { alert(err.message); }
+    avisar(aviso);
+  } catch (err) { alert(err.message); ajustes = structuredClone(guardado); pintarStock(); }
   b.disabled = false; b.textContent = "Guardar";
-});
+}
+$("#guardar").addEventListener("click", () => guardarTodo());
 window.addEventListener("beforeunload", e => { if (hayCambios()) { e.preventDefault(); e.returnValue = ""; } });
 
 function avisar(texto) {

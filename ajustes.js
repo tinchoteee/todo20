@@ -2,7 +2,7 @@
 // Lo usan la página y el servidor, así los dos ven exactamente lo mismo.
 //
 // Forma de los ajustes guardados:
-// { productos: { "7": { precio: 32000, agotado: false,
+// { productos: { "7": { precio: 32000, agotado: false, eliminado: false,
 //                       colores: { "verde": { precio: 34000, agotado: false, sinTalle: [35, 44] } } } },
 //   pares: { "7|verde|38": 3 } }   ← pares que hay de cada talle (se descuentan solos con cada venta).
 //                                   Un talle sin número no lleva la cuenta; con 0 queda agotado.
@@ -13,8 +13,9 @@
   function aplicarAjustes(productos, ajustes) {
     const aj = (ajustes && ajustes.productos) || {};
     const pares = (ajustes && ajustes.pares) || {};
-    // Los productos o colores con oculto:true están desactivados: no se muestran ni se pueden comprar
-    return productos.filter(p => !p.oculto).map(original => {
+    // Los productos o colores con oculto:true están desactivados: no se muestran ni se pueden comprar.
+    // Los que el dueño sacó desde el editor ("Sacar de la tienda") tienen eliminado:true en los ajustes.
+    return productos.filter(p => !p.oculto && !(aj[p.id] && aj[p.id].eliminado)).map(original => {
       const a = aj[original.id] || {};
       const p = { ...original, colores: (original.colores || []).filter(c => !c.oculto).map(c => ({ ...c })) };
       if (a.precio > 0) p.precio = a.precio;

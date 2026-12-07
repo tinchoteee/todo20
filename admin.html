@@ -28,6 +28,12 @@
   .ficha-h img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--gris)}
   .ficha-h b{display:block;line-height:1.25}
   .ficha-h small{color:var(--tinta-2)}
+  .ficha-h{grid-template-columns:64px 1fr auto}
+  .ficha .sacar{border:1px solid #e3c9c9;background:none;border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer}
+  .ficha .sacar:hover{background:#fbeaea}
+  .ficha.eliminada{opacity:.75}
+  .ficha.eliminada .ficha-h{grid-template-columns:64px 1fr}
+  .titulo-sacados{margin:18px 0 4px;font-size:16px}
   .fila-precio{display:flex;align-items:center;gap:8px}
   .fila-precio input{max-width:160px}
   .interruptor{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}

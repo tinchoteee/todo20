@@ -2,11 +2,14 @@
 // Solo es visual: no toca carrito ni pagos (eso sigue en tienda.js).
 (() => {
   const pista = document.querySelector(".t20-pista");
-  if (pista && window.CATALOGO) {
+  // Se vuelve a armar cuando llega el stock (tienda.js), así no aparecen los productos sacados desde el editor
+  window.t20Cinta = function () {
+    if (!pista || !window.CATALOGO) return;
+    const vivos = typeof PRODUCTOS !== "undefined" ? new Set(PRODUCTOS.map(p => p.id)) : null;
     const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
     const vistos = new Set();
     const items = [];
-    for (const p of [...CATALOGO.productos].filter(p => !p.oculto).sort((a, b) => b.id - a.id)) {
+    for (const p of [...CATALOGO.productos].filter(p => !p.oculto && (!vivos || vivos.has(p.id))).sort((a, b) => b.id - a.id)) {
       const c = (p.colores || []).find(x => x.foto);
       if (!c || vistos.has(c.foto)) continue;
       vistos.add(c.foto);
@@ -15,7 +18,8 @@
       if (items.length >= 16) break;
     }
     pista.innerHTML = items.join("") + items.join("");   // dos veces: la cinta da la vuelta sin saltos
-  }
+  };
+  window.t20Cinta();
   // Club de puntos: completa la franja del inicio con las reglas y premios reales (los que pone el dueño en el panel)
   const premiosClub = document.getElementById("t20ClubPremios");
   if (premiosClub) {
