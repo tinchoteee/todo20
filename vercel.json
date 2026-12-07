@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/api/opiniones", "destination": "/api/carrito?op=opiniones" }
+    { "source": "/api/opiniones", "destination": "/api/carrito?op=opiniones" },
+    { "source": "/api/salud", "destination": "/api/stock?op=salud" }
   ],
   "functions": {
     "api/whatsapp.js": { "maxDuration": 60 }
