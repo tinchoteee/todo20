@@ -155,3 +155,45 @@ footer{background:#080808;border-top:2px solid var(--rosa)}
 .t20-linterna{position:fixed;inset:0;pointer-events:none;z-index:1;
   background:radial-gradient(260px circle at var(--lx,50%) var(--ly,-30%),rgba(255,107,0,.12),transparent 70%)}
 @media (prefers-reduced-motion:reduce){ .t20-pista,.t20-gigante .sello,.top .logo-t20 img{animation:none} .t20-linterna{display:none} }
+
+/* ---------- Club de puntos a la vista (2026-12-07) ---------- */
+/* Botón "Club" en el encabezado (entre las categorías y la lupa) */
+.top .wrap{grid-template-columns:auto 1fr auto auto auto}
+.top .t20-club-btn{grid-column:3;grid-row:1}
+.top .btn-buscar{grid-column:4}
+.top #abrirCarrito{grid-column:5}
+.t20-club-btn{display:inline-flex;align-items:center;gap:7px;align-self:center;height:44px;padding:0 14px;background:var(--rosa);color:#0d0d0d;text-decoration:none;font:700 13px/1 var(--body);text-transform:uppercase;letter-spacing:.12em;box-shadow:var(--neon);transition:background .2s,transform .2s}
+.t20-club-btn:hover{background:#fff;transform:translateY(-1px)}
+@media (max-width:760px){
+  .top .wrap{grid-template-columns:1fr auto auto auto}
+  .top .t20-club-btn{grid-column:2}
+  .top .btn-buscar{grid-column:3} .top #abrirCarrito{grid-column:4}
+  .t20-club-btn{height:40px;padding:0 11px;font-size:12px;gap:5px}
+}
+
+/* Franja del club después del catálogo */
+.t20-club{position:relative;overflow:hidden;display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;margin:8px 0 34px;padding:34px;background:linear-gradient(135deg,#1c1c1c,#0f0f0f 55%,#2a1708);border:1px solid #3a2a1c;box-shadow:var(--neon)}
+.t20-club::before{content:"20";position:absolute;right:-20px;bottom:-70px;font:400 260px/1 var(--display);color:rgba(255,107,0,.07);pointer-events:none}
+.t20-club-txt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.t20-club-chico{display:flex;align-items:center;gap:6px;margin:0;color:var(--rosa);font-weight:700;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+.t20-club h2{margin:0;font-size:clamp(40px,6vw,64px)}
+.t20-club h2 em{font-style:normal;color:var(--rosa);text-shadow:var(--neon)}
+.t20-club-regla{margin:0;font-size:17px;color:var(--tinta)}
+.t20-club-regla b{color:var(--rosa)}
+.t20-club .btn{margin-top:6px}
+.t20-club-ya{color:var(--tinta-2);font-size:14px}
+.t20-club-ya:hover{color:var(--rosa)}
+.t20-club-premios{position:relative;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.t20-club-premios li{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(13,13,13,.75);border:1px solid #333}
+.t20-club-premios .e{font-size:26px;line-height:1}
+.t20-club-premios b{flex:1;font-size:15px}
+.t20-club-premios .p{font:400 24px/1 var(--display);color:var(--rosa)}
+.t20-club-premios small{font-size:12px;color:var(--tinta-2);margin-left:2px}
+@media (max-width:760px){
+  .t20-club{grid-template-columns:1fr;padding:24px 18px;gap:20px}
+  .t20-club .btn{width:100%;text-align:center}
+}
+
+/* Club de puntos en el carrito, el checkout y el "gracias" */
+.aviso-club{background:rgba(255,107,0,.1);border-color:#FF6B00;color:#fff}
+.aviso-club a{color:#FF6B00}

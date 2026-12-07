@@ -127,6 +127,24 @@ function pintarAvisoTransf() {
   const hay = transf && transf.porcentaje && carrito.length && !hayConsultar();
   const txt = hay ? `💸 <b>${transf.porcentaje}% OFF pagando con transferencia bancaria</b>: tus productos te quedan en <b>${pesos(cuenta(transf.porcentaje).total)}</b>${$("#vista-checkout").hidden ? "" : ". Elegilo en el paso 3 (Pago)"}.` : "";
   document.querySelectorAll("[data-aviso-transf]").forEach(el => { el.hidden = !hay; el.innerHTML = txt; });
+  pintarAvisoClub();
+}
+// Club de puntos (Todo20, MARCA.club): "con esta compra sumás N puntos". Las compras de la página suman solas
+// a la cuenta del club con el mismo celular (api/_puntos.js → sumarPorCompraWeb).
+let clubCfg = null;
+if (MARCA.club) fetch("/api/puntos?accion=info").then(r => r.ok ? r.json() : null).then(d => { if (d && d.cfg) { clubCfg = d.cfg; pintarAvisoTransf(); } }).catch(() => {});
+if (MARCA.club) addEventListener("load", () => pintarAvisoTransf());   // sin servidor usa las reglas de puntos-logica.js
+const clubPuntos = monto => { const c = clubCfg || (window.PuntosLogica && PuntosLogica.config()); return c ? Math.floor(monto / c.cadaPesos) * c.puntosPorTramo : 0; };
+function pintarAvisoClub() {
+  const hay = MARCA.club && carrito.length && !hayConsultar();
+  let txt = "";
+  if (hay) {
+    const n = clubPuntos(cuenta(transf && transf.porcentaje).total), c = clubCfg || (window.PuntosLogica && PuntosLogica.config()) || { cadaPesos: 10000 };
+    const club = `<a href="puntos.html" target="_blank" rel="noopener">Club ${esc(MARCA.nombre)}</a>`;
+    txt = n > 0 ? `⭐ Con esta compra sumás <b>${n} ${n === 1 ? "punto" : "puntos"}</b> en el ${club}. Se cargan solos en tu cuenta con el celular que pongas en la compra (si no tenés, creala después con ese mismo celular).`
+      : `⭐ Cada ${pesos(c.cadaPesos)} sumás puntos en el ${club} para canjear por premios.`;
+  }
+  document.querySelectorAll("[data-aviso-club]").forEach(el => { el.hidden = !hay; el.innerHTML = txt; });
 }
 const totalProductos = () => cuenta().total;
 const hayConsultar = () => carrito.some(problemaItem);
@@ -679,6 +697,7 @@ $("#pagarTransf").addEventListener("click", async () => {
       : `<p style="margin:0">Tu pedido <b>${esc(r.pedido)}</b> quedó reservado con el descuento. Tenés que transferir <b>${pesos(r.total)}</b>: escribinos por WhatsApp y te pasamos el alias para hacerlo.</p>`) + `
       <ul>${lineas.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
       <p style="margin:0">Después mandanos el comprobante por WhatsApp. Cuando veamos el pago, te avisamos y preparamos tu pedido.</p>
+      ${MARCA.club ? `<p class="aviso-club">⭐ Cuando confirmemos el pago, la compra suma puntos en el <b>Club ${esc(MARCA.nombre)}</b> (en la cuenta con tu celular). ¿No tenés cuenta? <a href="puntos.html">Creala gratis</a> con el mismo celular.</p>` : ""}
       ${WHATSAPP ? `<a class="btn btn-wa lleno" href="${wa(msj)}" target="_blank" rel="noopener">${r.cuenta ? "Mandar comprobante por WhatsApp" : "Pedir el alias por WhatsApp"}</a>` : ""}`;
     history.pushState(null, "", location.pathname); ruta();   // vuelve al inicio sin cerrar el cartel
     $("#resultado").hidden = false;
@@ -858,6 +877,7 @@ document.querySelectorAll("[data-gratis]").forEach(el => { el.textContent = ENVI
       const t = `¡Hola ${MARCA.nombre}! Ya pagué el pedido ${ult.numero}:\n\n${ult.lineas.map(l => "• " + l).join("\n")}\n\nTotal: ${pesos(ult.total)}\nNombre: ${ult.cliente.nombre}\nEntrega: ${ult.entrega}`;
       cuerpo += `<a class="btn btn-wa lleno" href="${wa(t)}" target="_blank" rel="noopener">¿Dudas con tu pedido? Escribinos por WhatsApp</a>`;
     }
+    if (MARCA.club) cuerpo += `<p class="aviso-club">⭐ Tu compra suma puntos en el <b>Club ${esc(MARCA.nombre)}</b>: se cargan solos en la cuenta con tu celular. ¿Todavía no tenés? <a href="puntos.html">Creala gratis acá</a> con el mismo celular y te esperan.</p>`;
     cuerpo += `<a class="btn btn-ig" href="${MARCA.instagram}" target="_blank" rel="noopener">Seguinos en Instagram</a>`;
   } else if (estado === "pendiente") {
     tit = "Tu pago está en proceso";
