@@ -55,13 +55,16 @@ async function limite(clave, max, segundos) {
 
 // ---------- base de datos ----------
 // Cambios de premios pedidos por el dueño que hay que pasar una sola vez a la configuración ya guardada
-const CAMBIOS_PREMIOS = [{ clave: "2026-12-07", puntos: { off10: 12, off20: 18 } }];
+const CAMBIOS_PREMIOS = [
+  { clave: "2026-12-07", premios: { off10: { puntos: 12 }, off20: { puntos: 18 } } },
+  { clave: "2026-12-08", premios: { medias: { nombre: "2 pares de medias gratis", detalle: "Dos pares de medias de regalo con tu próxima compra." } } }
+];
 async function leerCfg() {
   let guardada = await db.leer(P + "cfg");
   if (guardada && Array.isArray(guardada.premios)) {
     for (const c of CAMBIOS_PREMIOS) {
       if (await db.comando("SET", P + "cambio:" + c.clave, "1", "NX") !== "OK") continue;
-      guardada.premios.forEach(p => { if (c.puntos[p.id]) p.puntos = c.puntos[p.id]; });
+      guardada.premios.forEach(p => { if (c.premios[p.id]) Object.assign(p, c.premios[p.id]); });
       guardada = L.config(guardada);
       await db.guardar(P + "cfg", guardada);
     }
