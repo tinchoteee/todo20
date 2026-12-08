@@ -197,3 +197,8 @@ footer{background:#080808;border-top:2px solid var(--rosa)}
 /* Club de puntos en el carrito, el checkout y el "gracias" */
 .aviso-club{background:rgba(255,107,0,.1);border-color:#FF6B00;color:#fff}
 .aviso-club a{color:#FF6B00}
+
+/* Celular: la fila de categorías que queda pegada arriba al bajar tenía fondo blanco (de Nací Reina) y las letras claras no se veían */
+@media (max-width:760px){
+  .cats{background:rgba(13,13,13,.94)!important;border-bottom:1px solid #222}
+}
