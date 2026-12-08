@@ -16,7 +16,7 @@
   const falla = msg => Object.assign(new Error(msg), { status: 400 });
 
   const PREMIOS_INICIALES = [
-    { id: "medias", emoji: "🧦", nombre: "Medias gratis", detalle: "Un par de medias de regalo con tu próxima compra.", puntos: 4, activo: true },
+    { id: "medias", emoji: "🧦", nombre: "2 pares de medias gratis", detalle: "Dos pares de medias de regalo con tu próxima compra.", puntos: 4, activo: true },
     { id: "off10", emoji: "🏷️", nombre: "10% OFF", detalle: "10% de descuento en tu próxima compra en el local.", puntos: 12, activo: true },
     { id: "off20", emoji: "🔥", nombre: "20% OFF", detalle: "20% de descuento en tu próxima compra en el local.", puntos: 18, activo: true },
     { id: "par", emoji: "👟", nombre: "Un par gratis", detalle: "Elegís un par de hasta $30.000 y te lo llevás sin pagar.", puntos: 30, activo: true }
