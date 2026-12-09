@@ -143,7 +143,7 @@ section.bloque{padding-block:40px 8px}
 .talle{height:48px;border:1.5px solid var(--borde);background:var(--blanco);border-radius:10px;font-weight:600;font-variant-numeric:tabular-nums}
 .talle:hover{border-color:var(--tinta)}
 .talle[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--blanco)}
-.talle:disabled{color:#B9A9B2;background:var(--gris) linear-gradient(to top right,transparent calc(50% - 1px),#CDBFC6 50%,transparent calc(50% + 1px));border-color:var(--borde);cursor:not-allowed}
+.talle:disabled,.talle.sin{color:#B9A9B2;background:var(--gris) linear-gradient(to top right,transparent calc(50% - 1px),#CDBFC6 50%,transparent calc(50% + 1px));border-color:var(--borde);cursor:not-allowed}
 .swatch{position:relative}
 .swatch.sin-stock::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:linear-gradient(to top right,transparent calc(50% - 1.5px),#fff calc(50% - 1.5px),#fff calc(50% + 1.5px),transparent calc(50% + 1.5px))}
 .swatch.sin-stock{opacity:.6}
@@ -578,3 +578,20 @@ body.con-barra .flotante{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 /* ---------- Portada 3D más liviana (2026-11-17) ---------- */
 .hero--3d .hero-fotos,.hero--3d::before{display:none}   /* sin fotos animadas ni grano detrás del 3D */
 .hero--3d .hero-3d{-webkit-mask-image:none;mask-image:none}
+
+/* Talle sin stock: se puede tocar y explica qué pasa (2026-12-09) */
+.talle.sin{cursor:pointer}
+.talle.sin[aria-pressed="true"],.talle.sin:focus-visible{border-color:var(--tinta)}
+.sin-stock-msg{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--gris);font-size:14px;line-height:1.5;display:grid;gap:8px}
+.sin-stock-msg:empty{display:none}
+.sin-stock-msg .otro-color{display:inline-flex;align-items:center;gap:6px;margin:2px 4px 0 0;padding:4px 10px;border:1.5px solid var(--borde);border-radius:999px;background:var(--blanco);color:var(--tinta);font:inherit;font-weight:600;cursor:pointer}
+.sin-stock-msg .otro-color i{width:14px;height:14px;border-radius:50%;background:var(--sw);border:1px solid rgba(0,0,0,.15)}
+.sin-stock-msg .avisame{justify-self:start;font-weight:700;color:var(--tinta);text-decoration:underline}
+/* Fecha estimada de llegada abajo del precio */
+.llega{margin:6px 0 0;font-size:14px}
+.llega span{color:#888;font-size:12px}
+/* Encabezado que se esconde al bajar y vuelve al subir */
+header.top{transition:transform .3s ease}
+body.top-oculto header.top{transform:translateY(-100%)}
+@media (max-width:760px){body.top-oculto .cats{top:0}}
+@media (prefers-reduced-motion:reduce){header.top{transition:none}}

@@ -341,6 +341,26 @@ $("#cats").addEventListener("click", e => {
 // ---------- Página de producto ----------
 const sel = { id: null, color: null, talle: null, foto: null };
 
+// Cartel cuando tocan un talle sin stock: dice qué pasa, ofrece el mismo talle en otro color y "avisame por WhatsApp"
+function pintarSinStock(p, cols, colSel) {
+  const box = $("#pSinStock"); if (!box) return;
+  const st = sel.sinStock && sel.sinStock.id === p.id ? sel.sinStock.t : null;
+  if (!st || talleDisponible(p, sel.color, st)) { box.innerHTML = ""; return; }
+  const otros = cols.filter(c => c.id !== sel.color && talleDisponible(p, c.id, st));
+  const aviso = `¡Hola ${MARCA.nombre}! Avisame cuando vuelva ${p.nombre}${colSel ? " color " + colSel.nombre : ""} en talle ${st}.`;
+  box.innerHTML = `<b>Sin stock en ${st}${colSel ? " en " + esc(colSel.nombre) : ""}.</b>`
+    + (otros.length ? ` En ${st} tenemos: ${otros.map(c => `<button type="button" class="otro-color" data-otro-color="${esc(c.id)}" data-t="${st}"><i style="--sw:${esc(c.hex)}"></i>${esc(c.nombre)}</button>`).join(" ")}` : "")
+    + (WHATSAPP ? `<a class="avisame" href="${wa(aviso)}" target="_blank" rel="noopener">🔔 Avisame por WhatsApp cuando vuelva</a>` : "");
+}
+
+// "Si comprás hoy, te llega entre el … y el …" (días hábiles estimados de productos.js → envio.diasEstimados)
+function fechaLlegada() {
+  const d = (CATALOGO.envio || {}).diasEstimados; if (!d || !d.min) return "";
+  const habiles = n => { const f = new Date(); let k = 0; while (k < n) { f.setDate(f.getDate() + 1); const w = f.getDay(); if (w && w < 6) k++; } return f; };
+  const txt = f => f.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "numeric" });
+  return d.max && d.max !== d.min ? `Si comprás hoy, te llega entre el <b>${txt(habiles(d.min))}</b> y el <b>${txt(habiles(d.max))}</b>` : `Si comprás hoy, te llega el <b>${txt(habiles(d.min))}</b>`;
+}
+
 function mostrarProducto(id, colorPedido) {
   const p = producto(id);
   if (!p) { location.hash = ""; return; }
@@ -387,8 +407,11 @@ function pintarProducto() {
   $("#pColoresBox").hidden = !cols.length;
   $("#pColorNombre").textContent = colSel ? colSel.nombre + (colAgotado(colSel) ? " · agotado" : "") : "Elegí uno";
   $("#pColores").innerHTML = cols.map(c => `<button class="swatch${colAgotado(c) ? " sin-stock" : ""}" data-c="${c.id}" aria-pressed="${sel.color === c.id}" aria-label="${esc(c.nombre)}${colAgotado(c) ? " (agotado)" : ""}" title="${esc(c.nombre)}${colAgotado(c) ? " · agotado" : ""}" style="--sw:${esc(c.hex)}"></button>`).join("");
+  // Talle sin stock: se puede tocar y dice qué pasa (antes quedaba gris y el cliente pensaba que la página se colgó).
+  // Idea de un reel guardado por el dueño (2026-12-09): "Sin stock en 42" + otra opción + "avisame cuando vuelva" por WhatsApp.
   $("#pTalles").innerHTML = p.talles.map(t => { const hay = talleDisponible(p, sel.color, t);
-    return `<button class="talle" data-t="${t}" aria-pressed="${sel.talle === t}"${hay ? "" : ` disabled aria-label="Talle ${t}, agotado"`}>${t}</button>`; }).join("");
+    return `<button class="talle${hay ? "" : " sin"}" data-t="${t}" aria-pressed="${sel.talle === t}"${hay ? "" : ` aria-disabled="true" aria-label="Talle ${t}, sin stock"`}>${t}</button>`; }).join("");
+  pintarSinStock(p, cols, colSel);
   // Pocos pares del talle elegido: se avisa (empuja a comprar y evita sorpresas)
   const quedan = sel.color && sel.talle ? paresDe(p, sel.color, sel.talle) : null;
   $("#pQuedan").textContent = quedan > 0 && quedan <= 3 ? (quedan === 1 ? "¡Queda el último par de este talle!" : `¡Quedan solo ${quedan} pares de este talle!`) : "";
@@ -401,6 +424,9 @@ function pintarProducto() {
   const base = colSel ? precioSel : (rangoDe(p) || {}).min;
   $("#pTransf").hidden = !(transf && transf.porcentaje && base > 0);
   if (!$("#pTransf").hidden) $("#pTransf").innerHTML = `${colSel || !rangoDe(p) || rangoDe(p).min === rangoDe(p).max ? "" : "Desde "}<b>${pesos(Math.round(base * (100 - transf.porcentaje) / 100))}</b> con transferencia (${transf.porcentaje}% OFF)`;
+
+  const llega = !p.agotado && tienePrecio ? fechaLlegada() : "";
+  $("#pLlega").hidden = !llega; $("#pLlega").innerHTML = llega ? `🚚 ${llega} <span>(estimado, por correo)</span>` : "";
 
   const consulta = `¡Hola ${MARCA.nombre}! Quiero consultar por ${p.nombre}${colSel ? " color " + colSel.nombre : ""}${sel.talle ? " talle " + sel.talle : ""}.`;
   const botonWa = texto => `<a class="btn btn-wa${tienePrecio ? "" : " lleno"}" href="${wa(consulta)}" target="_blank" rel="noopener">${texto}</a>`;
@@ -419,8 +445,11 @@ $("#vista-producto").addEventListener("click", e => {
     if (sel.talle && !talleDisponible(p, sel.color, sel.talle)) sel.talle = null; // ese talle no hay en este color
     pintarProducto(); return;
   }
+  const otro = e.target.closest("[data-otro-color]");
+  if (otro) { sel.color = otro.dataset.otroColor; sel.talle = +otro.dataset.t; sel.foto = null; sel.sinStock = null; $("#pFalta").textContent = ""; pintarProducto(); return; }
   const t = e.target.closest(".talle");
-  if (t) { sel.talle = +t.dataset.t; $("#pFalta").textContent = ""; pintarProducto(); return; }
+  if (t && t.classList.contains("sin")) { sel.sinStock = { id: p.id, t: +t.dataset.t }; sel.talle = null; pintarProducto(); return; }
+  if (t) { sel.talle = +t.dataset.t; sel.sinStock = null; $("#pFalta").textContent = ""; pintarProducto(); return; }
   if (e.target.closest("#agregarBtn")) {
     const faltaColor = (p.colores || []).length && !sel.color;
     if (faltaColor || !sel.talle) { $("#pFalta").textContent = faltaColor && !sel.talle ? "Elegí el color y tu talle." : faltaColor ? "Elegí un color." : "Elegí tu talle."; return; }
@@ -1190,4 +1219,17 @@ if (!SIN_MOVIMIENTO && matchMedia("(hover: hover) and (pointer: fine)").matches)
     });
   }, { passive: true });
   fg.addEventListener("mouseleave", () => { fg.style.removeProperty("--fg-ry"); fg.style.removeProperty("--fg-rx"); });
+}
+
+// ---------- Encabezado que se esconde al bajar y vuelve al subir ----------
+// Reel guardado por el dueño (2026-12-09): en la prueba de Joseph Joseph, la cabecera que vuelve al subir
+// dio +6 % de compras. Mientras mira productos no tapa nada; cuando sube para buscar, el menú está ahí.
+{
+  let y0 = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY, dy = y - y0;
+    if (Math.abs(dy) < 8) return;
+    document.body.classList.toggle("top-oculto", dy > 0 && y > 200);
+    y0 = y;
+  }, { passive: true });
 }

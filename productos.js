@@ -47,7 +47,10 @@
       "chavitos":   { peso: 800,  alto: 13, ancho: 24, largo: 35 }
     },
     // Solo se usa mientras Zipnova no esté configurado: costo fijo por zona.
-    zonasDeRespaldo: { "CABA": 15000, "Buenos Aires": 18000, "resto": 22000 }
+    zonasDeRespaldo: { "CABA": 15000, "Buenos Aires": 18000, "resto": 22000 },
+    // Días hábiles estimados hasta que llega (para "Si comprás hoy, te llega entre el … y el …" en la página
+    // de producto). 3 a 7 es lo que dice el envío de respaldo; ajustarlo si el dueño ve que tarda otra cosa.
+    diasEstimados: { min: 3, max: 7 }
   },
 
   productos: [
