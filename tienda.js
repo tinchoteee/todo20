@@ -1,7 +1,7 @@
 "use strict";
 // Marca de la tienda: el mismo código arma Nací Reina y Todo20 Calzados (marcas/todo20/armar.js pone window.MARCA).
 const MARCA = Object.assign({
-  id: "nacireina", nombre: "Nací Reina", nombreLargo: "Nací Reina Calzados", efectos3d: true,
+  id: "nacireina", nombre: "Nací Reina", nombreLargo: "Nací Reina Calzados", efectos3d: false, portadaNR: true,
   simbolos: ["♛", "✦", "♥", "✧", "♛"], colores: ["#E0157F", "#D4A017"], emoji: "👑",
   instagram: "https://www.instagram.com/nacireinacalzados/"
 }, window.MARCA || {});
@@ -956,6 +956,7 @@ async function actualizarStock() {
     escribir("nacireina-stock", ajustes);
     PRODUCTOS = aplicarAjustes(CATALOGO.productos, ajustes);
     if (window.t20Cinta) window.t20Cinta();
+    pintarPortadaNR();
     // Si en el carrito hay más pares de los que quedan, se baja a los que hay
     let bajo = false;
     for (const i of carrito) { const p = producto(i.id); const m = p ? maxCant(p, i.color, i.talle) : 10; if (m > 0 && i.cant > m) { i.cant = m; bajo = true; } }
@@ -1233,3 +1234,34 @@ if (!SIN_MOVIMIENTO && matchMedia("(hover: hover) and (pointer: fine)").matches)
     y0 = y;
   }, { passive: true });
 }
+
+// ---------- Portada de Nací Reina (2026-12-09, pedido del dueño) ----------
+// Reemplaza a la corona 3D y al carrusel de fotos ("es medio invasivo"): título grande, vidriera con los
+// 3 modelos más nuevos (fotos reales, precio en etiqueta colgada) y una banda quieta con los beneficios.
+// Solo en Nací Reina (MARCA.portadaNR); Todo20 sigue con su portada.
+function pintarPortadaNR() {
+  const sec = document.getElementById("nrPortada");
+  if (!sec || !MARCA.portadaNR) return;
+  const fotoDe = p => { const c = (p.colores || []).find(c => c.foto && !c.agotado); return c ? c.foto : p.foto; };
+  const elegidos = [], cats = new Set();
+  const candidatos = PRODUCTOS.filter(p => !p.agotado && p.id !== 31 && fotoDe(p) && rangoDe(p)).sort((a, b) => b.id - a.id);
+  for (const p of candidatos) { if (elegidos.length < 3 && !cats.has(p.cat)) { elegidos.push(p); cats.add(p.cat); } }
+  for (const p of candidatos) { if (elegidos.length < 3 && !elegidos.includes(p)) elegidos.push(p); }
+  const vid = document.getElementById("nrVidriera");
+  vid.querySelectorAll(".nr-par").forEach(n => n.remove());
+  vid.insertAdjacentHTML("beforeend", elegidos.map((p, i) => `<a class="nr-par nr-par-${i + 1}" href="#p/${p.id}">
+    <span class="nr-foto"><img src="${esc(fotoDe(p))}" alt="${esc(p.nombre)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></span>
+    <span class="nr-nombre">${esc(p.nombre)}</span>
+    <span class="nr-etiqueta">${esc(precioTxt(p))}</span></a>`).join(""));
+  const pctTransf = Number((CATALOGO.transferencia || {}).porcentaje) || 0;
+  const items = [
+    ENVIO.gratisDesde > 0 && `<b>Envío gratis</b> desde ${pesos(ENVIO.gratisDesde)}`,
+    DESCUENTO.desde > 0 && DESCUENTO.porcentaje > 0 && `<b>${DESCUENTO.porcentaje}% OFF</b> desde ${pesos(DESCUENTO.desde)}`,
+    pctTransf > 0 && `<b>${pctTransf}% OFF</b> con transferencia`,
+    "Envíos a <b>todo el país</b>"
+  ].filter(Boolean);
+  document.getElementById("nrBanda").innerHTML = items.map(t => `<span>${t}</span>`).join('<i aria-hidden="true">♛</i>');
+  sec.hidden = false;
+  document.body.classList.add("con-portada-nr");
+}
+pintarPortadaNR();

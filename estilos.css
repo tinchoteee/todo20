@@ -595,3 +595,56 @@ header.top{transition:transform .3s ease}
 body.top-oculto header.top{transform:translateY(-100%)}
 @media (max-width:760px){body.top-oculto .cats{top:0}}
 @media (prefers-reduced-motion:reduce){header.top{transition:none}}
+
+/* ---------- Portada de Nací Reina (2026-12-09): vidriera editorial, sin 3D ni carrusel ---------- */
+body.con-portada-nr .hero{display:none}
+.nr-portada{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 85% 20%,#FFD6EA 0%,#FFF1F7 45%,#FFF8FB 100%);color:var(--tinta);border-bottom:1px solid var(--borde)}
+.nr-fondo{position:absolute;right:-2vw;bottom:38px;font-family:var(--display);font-style:italic;font-size:clamp(140px,24vw,360px);line-height:.8;color:transparent;-webkit-text-stroke:1.5px rgba(224,21,127,.22);pointer-events:none;user-select:none;letter-spacing:-.03em}
+.nr-grid{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;padding-block:34px 26px}
+.nr-txt{display:grid;gap:16px;justify-items:start}
+.nr-kicker{margin:0;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--rosa-osc)}
+.nr-kicker span{font-size:15px;letter-spacing:0}
+.nr-titulo{font-size:clamp(64px,10vw,140px);line-height:.84;letter-spacing:-.035em}
+.nr-titulo em{color:var(--rosa);font-style:italic}
+.nr-bajada{margin:0;font-size:17px;max-width:40ch;color:var(--tinta-2)}
+.nr-botones{display:flex;gap:10px;flex-wrap:wrap}
+.nr-botones .btn{width:auto}
+.nr-vidriera{position:relative;height:clamp(330px,34vw,430px)}
+.nr-par{position:absolute;width:clamp(150px,15vw,205px);background:#fff;border-radius:18px;padding:10px 10px 14px;box-shadow:0 18px 40px rgba(90,6,50,.16),0 2px 6px rgba(90,6,50,.08);display:grid;gap:8px;text-decoration:none;color:var(--tinta);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+.nr-foto{display:block;aspect-ratio:1;border-radius:12px;background:#F7EEF2;overflow:hidden}
+.nr-foto img{width:100%;height:100%;object-fit:contain}
+.nr-nombre{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nr-etiqueta{position:absolute;top:-14px;right:-12px;background:var(--tinta);color:#fff;font-weight:700;font-size:13px;padding:6px 12px 6px 18px;border-radius:6px 999px 999px 6px;transform:rotate(8deg);box-shadow:0 6px 14px rgba(31,10,22,.25)}
+.nr-etiqueta::before{content:"";position:absolute;left:7px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#FFF1F7}
+.nr-par-1{left:4%;top:12%;transform:rotate(-7deg);z-index:2}
+.nr-par-2{left:34%;top:2%;transform:rotate(2deg);z-index:3}
+.nr-par-3{left:63%;top:16%;transform:rotate(8deg);z-index:2}
+.nr-par:hover,.nr-par:focus-visible{transform:rotate(0) translateY(-10px) scale(1.04);z-index:5;box-shadow:0 26px 50px rgba(90,6,50,.24)}
+.nr-sello{position:absolute;left:0;bottom:2%;width:104px;height:104px;z-index:4;display:grid;place-items:center;background:var(--rosa);color:#fff;border-radius:50%;box-shadow:0 10px 24px rgba(224,21,127,.35)}
+.nr-sello svg{position:absolute;inset:0;width:100%;height:100%;animation:nrGiro 16s linear infinite}
+.nr-sello text{fill:#fff;font-size:10.5px;font-weight:700;letter-spacing:.2em;font-family:var(--body)}
+.nr-sello b{font-size:30px;line-height:1}
+@keyframes nrGiro{to{transform:rotate(360deg)}}
+.nr-banda{position:relative;background:var(--tinta);color:#fff;display:flex;justify-content:center;align-items:center;gap:14px 18px;flex-wrap:wrap;padding:12px 16px;font-size:14px}
+.nr-banda b{color:#FF7DBE;font-weight:700}
+.nr-banda i{color:var(--rosa);font-style:normal}
+@media (max-width:760px){
+  .nr-grid{grid-template-columns:1fr;gap:6px;padding-block:22px 10px}
+  .nr-titulo{font-size:clamp(58px,17vw,86px)}
+  .nr-bajada{display:none}
+  .nr-txt{gap:12px}
+  .nr-vidriera{height:250px}
+  .nr-par{width:38vw;max-width:170px;padding:7px 7px 10px;border-radius:14px;gap:5px}
+  .nr-nombre{font-size:11.5px}
+  .nr-etiqueta{font-size:12px;top:-10px;right:-8px}
+  .nr-par-1{left:0;top:16%}
+  .nr-par-2{left:30%;top:4%}
+  .nr-par-3{left:60%;top:18%}
+  .nr-sello{width:74px;height:74px;bottom:-4px;left:auto;right:2px}
+  .nr-sello text{font-size:10px}
+  .nr-sello b{font-size:22px}
+  .nr-fondo{bottom:30px;font-size:42vw}
+  .nr-banda{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:13px}
+  .nr-banda::-webkit-scrollbar{display:none}
+}
+@media (prefers-reduced-motion:reduce){.nr-sello svg{animation:none}.nr-par{transition:none}}

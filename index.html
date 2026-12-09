@@ -58,6 +58,22 @@
 <main>
   <!-- INICIO -->
   <div id="vista-inicio">
+    <!-- Portada de Nací Reina (2026-12-09): vidriera con los últimos modelos. Solo en Nací Reina (tienda.js le saca el hidden); Todo20 usa la .hero de abajo -->
+    <section class="nr-portada" id="nrPortada" hidden aria-label="Nací Reina">
+      <div class="nr-fondo" aria-hidden="true">Reina</div>
+      <div class="wrap nr-grid">
+        <div class="nr-txt">
+          <p class="nr-kicker"><span>♛</span> Nací Reina · Calzados · Ramos Mejía</p>
+          <h1 class="nr-titulo">Pisá<br><em>fuerte.</em></h1>
+          <p class="nr-bajada">Botas, zapatillas, sandalias y suecos con actitud. Pagá seguro y recibilo en todo el país, o retiralo por el local.</p>
+          <div class="nr-botones"><a class="btn btn-rosa" href="#catalogo">Ver productos</a><a class="btn btn-borde" href="https://www.instagram.com/nacireinacalzados/" target="_blank" rel="noopener">Seguinos en Instagram</a></div>
+        </div>
+        <div class="nr-vidriera" id="nrVidriera">
+          <div class="nr-sello" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><path id="nrCirc" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><text><textPath href="#nrCirc">LO NUEVO · LO NUEVO · LO NUEVO · </textPath></text></svg><b>♛</b></div>
+        </div>
+      </div>
+      <div class="nr-banda" id="nrBanda"></div>
+    </section>
     <div class="hero">
       <!-- Carrusel de fotos de fondo: cada foto va con su promo (textos en tienda.js, "Carrusel del inicio") -->
       <div class="hero-fotos" aria-hidden="true">
