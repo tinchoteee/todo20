@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:Figtree,sans-serif;color:#fff;background:#0d0d0d}
+/* mundo Todo20 (arriba) */
+.t20{position:absolute;inset:0 0 auto 0;height:900px;background:#0d0d0d;clip-path:polygon(0 0,100% 0,100% 82%,0 100%);overflow:hidden}
+.t20::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 50% at 80% 20%,rgba(255,107,0,.28),transparent 70%)}
+.t20-top{position:absolute;top:120px;left:80px;right:80px;display:flex;align-items:center;gap:30px}
+.t20-top img{width:130px;height:130px;border-radius:50%;filter:grayscale(.15);box-shadow:0 0 50px rgba(255,107,0,.45)}
+.t20-top span{font-family:Figtree;font-weight:800;letter-spacing:.32em;font-size:30px;color:#FF6B00}
+.hasta{position:absolute;top:300px;left:80px;font-size:46px;font-weight:700;color:#cfc6bd}
+.marca20{position:absolute;top:350px;left:80px;font-family:Anton;font-size:270px;line-height:1;letter-spacing:-2px}
+.marca20 .o{-webkit-text-stroke:5px #F3EEE8;color:transparent}
+.marca20 .n{color:#FF6B00;text-shadow:0 0 40px rgba(255,107,0,.6)}
+.tacha{position:absolute;top:510px;left:40px;width:1000px;height:22px;background:#E0157F;transform:rotate(-6deg);border-radius:12px;box-shadow:0 0 30px rgba(224,21,127,.8)}
+/* mundo Nací Reina (abajo) */
+.nr{position:absolute;inset:auto 0 0 0;height:1180px;background:radial-gradient(120% 80% at 20% 100%,#8a1257 0%,#4a0c33 50%,#1F0A16 100%);clip-path:polygon(0 18%,100% 0,100% 100%,0 100%)}
+.brillo{position:absolute;inset:auto 0 0 0;height:1180px;background:radial-gradient(40% 25% at 75% 55%,rgba(255,125,190,.35),transparent 70%);clip-path:polygon(0 18%,100% 0,100% 100%,0 100%)}
+.desde{position:absolute;bottom:650px;right:80px;font-size:46px;font-weight:700;color:#f3d6e6;text-align:right}
+.logo{position:absolute;bottom:300px;left:50%;transform:translateX(-50%) rotate(-2deg);background:#fff;border-radius:44px;padding:26px 34px;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 6px rgba(255,125,190,.35)}
+.logo img{height:220px;display:block}
+.nombre{position:absolute;bottom:170px;left:0;right:0;text-align:center;font-family:'DM Serif Display';font-size:92px;line-height:1}
+.nombre i{color:#FF7DBE}
+.pie{position:absolute;bottom:95px;left:0;right:0;text-align:center;font-size:34px;color:#f3d6e6;letter-spacing:.02em}
+/* centro: espacio para el sticker de cuenta regresiva */
+.manana{position:absolute;top:740px;left:0;right:0;text-align:center;font-family:Anton;font-size:86px;letter-spacing:.05em;text-transform:uppercase;transform:rotate(-4deg);text-shadow:0 8px 30px rgba(0,0,0,.6)}
+.manana b{color:#FF7DBE;font-weight:400}
+.flecha{position:absolute;top:870px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;letter-spacing:.3em;color:#fff;opacity:.85;transform:rotate(-4deg)}
+.corona{position:absolute;bottom:600px;left:80px;font-size:120px;transform:rotate(-14deg);filter:drop-shadow(0 6px 18px rgba(0,0,0,.4))}
+</style></head><body>
+<div class="t20"><div class="t20-top"><img src="logo-todo20.png" alt=""><span>RAMOS MEJÍA</span></div>
+  <div class="hasta">Hasta hoy éramos</div>
+  <div class="marca20"><span class="o">TODO</span><span class="n">20</span></div>
+</div>
+<div class="tacha"></div>
+<div class="nr"></div><div class="brillo"></div>
+<div class="manana">Mañana nos <b>coronamos</b></div>
+<div class="flecha">CUENTA REGRESIVA ↓</div>
+<div class="corona">👑</div>
+<div class="desde">Desde mañana somos</div>
+<div class="logo"><img src="logo-nr.jpg" alt=""></div>
+<div class="nombre">Nací Reina <i>Calzados</i></div>
+<div class="pie">Mismo local · misma gente · nueva corona</div>
+</body></html>
