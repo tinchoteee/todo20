@@ -4,7 +4,7 @@
   const L = window.PuntosLogica;
   const { llamar, esDemo, pesos, fecha, esc } = window.PuntosAPI;
   const $ = s => document.querySelector(s);
-  const KEY = "club-todo20-panel";
+  const KEY = "club-nacireina-panel";
   let permiso = sessionStorage.getItem(KEY) || "";
   let cfg = null, socios = [], actual = null, filtro = "todos";
   const pts = n => `${n} ${Math.abs(n) === 1 ? "punto" : "puntos"}`;
@@ -204,7 +204,7 @@
     let lista = socios;
     if (filtro === "vencen") lista = socios.filter(porVencer).sort((a, b) => a.venceEl - b.venceEl);
     if (filtro === "premio") lista = socios.filter(s => s.saldo >= minimo).sort((a, b) => b.saldo - a.saldo);
-    const marca = window.MARCA_CLUB || "Todo20";
+    const marca = window.MARCA_CLUB || "Nací Reina";
     $("#clientes").innerHTML = lista.length ? lista.map(s => {
       const dias = s.venceEl ? Math.max(0, Math.ceil((s.venceEl - ahora) / L.DIA)) : 0;
       const nombre = s.nombre.split(" ")[0];

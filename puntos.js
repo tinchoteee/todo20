@@ -3,7 +3,7 @@
   "use strict";
   const { llamar, esDemo, pesos, fecha, esc } = window.PuntosAPI;
   const $ = s => document.querySelector(s);
-  const KEY = "club-todo20-sesion";
+  const KEY = "club-nacireina-sesion";
   let sesion = localStorage.getItem(KEY) || "";
   let cfg = null, estado = null;
 
@@ -127,7 +127,7 @@
         const r = await llamar("canjear", { premio: p.id }, { socio: sesion });
         estado = r; pintarDentro();
         modal(`<div class="festejo" aria-hidden="true">${esc(p.emoji)}</div><h3 id="modalTit">¡Es tuyo!</h3>
-          <p>Mostrá este código en la caja de Todo20:</p><div class="vale-cod grande">${esc(r.vale.codigo)}</div>
+          <p>Mostrá este código en la caja de Nací Reina:</p><div class="vale-cod grande">${esc(r.vale.codigo)}</div>
           <p class="ayuda">Vale hasta el ${fecha(r.vale.vence, true)}. Lo tenés guardado arriba, en «Tus premios para retirar».</p>
           <div class="modal-botones"><button class="btn" data-cerrar>Listo</button></div>`);
       } catch (err) {

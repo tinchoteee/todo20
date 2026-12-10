@@ -17,7 +17,7 @@ const INSTAGRAM = "https://www.instagram.com/todo20calzados.rm/";
 const WHATSAPP = process.env.WHATSAPP_TODO20 || "5491169490396";   // WhatsApp del dueño (11 6949 0396), solo en Todo20
 
 const MARCA = {
-  id: "todo20", nombre: "Todo20", nombreLargo: "Todo20 Calzados", efectos3d: false, club: true,
+  id: "todo20", nombre: "Todo20", nombreLargo: "Todo20 Calzados", efectos3d: false,
   simbolos: ["●", "★", "✦", "●", "♥"], colores: ["#F26A0F", "#111111"], emoji: "🧡", instagram: INSTAGRAM,
   ...(WHATSAPP ? { whatsapp: WHATSAPP } : {})
 };
@@ -27,8 +27,7 @@ fs.rmSync(SALIDA, { recursive: true, force: true });
 fs.mkdirSync(SALIDA, { recursive: true });
 const copiar = (de, a = de) => fs.cpSync(path.join(RAIZ, de), path.join(SALIDA, a), { recursive: true });
 ["fotos", "img", "productos.js", "ajustes.js", "tienda.js", "estilos.css", "admin.js", "admin.css",
-  // club de puntos (puntos.html para clientes, puntos-local.html para el local)
-  "puntos.html", "puntos-local.html", "puntos.css", "puntos.js", "puntos-api.js", "puntos-local.js", "puntos-logica.js"]
+]
   .filter(f => fs.existsSync(path.join(RAIZ, f))).forEach(f => copiar(f));
 fs.copyFileSync(path.join(AQUI, "todo20.css"), path.join(SALIDA, "todo20.css"));
 fs.copyFileSync(path.join(AQUI, "todo20.js"), path.join(SALIDA, "todo20.js"));
@@ -80,37 +79,20 @@ html = reemplazar(html, [
   ['<div class="wrap">\n        <div class="hero-txt">', '<div class="t20-gigante" aria-hidden="true"><span class="calado">Todo</span><span class="solido">20<span class="sello"><img src="img/logo-todo20.png" alt=""></span></span></div>\n      <div class="wrap">\n        <div class="hero-txt">'],
   [/<span>Pisá fuerte<\/span>/g, "<span>Todo lo que pisás</span>"],
   [/<i>♛<\/i>/g, "<i>●</i>"],
-  ['<a href="#ayuda">Preguntas frecuentes</a>', '<a href="puntos.html">Club de puntos</a>\n      <a href="#ayuda">Preguntas frecuentes</a>'],
   [/<span class="hueco">Calzado con actitud<\/span>/g, '<span class="hueco">Precio de local</span>'],
   ["Calzado para <span class=\"hueco\">todos</span> los que <em>pisan fuerte</em> cada día.", "Calzado para <span class=\"hueco\">todos</span> los días, <em>al precio de siempre</em>."],
   ["https://www.instagram.com/nacireinacalzados/", INSTAGRAM],
-  [/Av\. de Mayo 1600/g, "Av. de Mayo 1614"],
   [/https:\/\/nacireinacalzados\.com/g, SITIO],
   [/Nací Reina Calzados/g, "Todo20 Calzados"],
   [/Nací Reina/g, "Todo20"],
 ]);
-// Club de puntos a la vista: botón en el encabezado y franja después del catálogo (todo20.js completa las reglas)
-const ESTRELLA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
-html = reemplazar(html, [
-  ['<a class="btn-carrito btn-buscar" href="#catalogo" id="irABuscar"', `<a class="t20-club-btn" href="puntos.html" aria-label="Club de puntos: sumá puntos con cada compra">${ESTRELLA}<span>Club</span></a>\n    <a class="btn-carrito btn-buscar" href="#catalogo" id="irABuscar"`],
-  ['    <div class="wrap">\n      <div class="ventajas">', `    <div class="wrap">
-      <section class="t20-club" aria-labelledby="t20ClubTit">
-        <div class="t20-club-txt">
-          <p class="t20-club-chico">${ESTRELLA} Club Todo20 · gratis</p>
-          <h2 id="t20ClubTit">Comprá. Sumá.<br><em>Llevatelo gratis.</em></h2>
-          <p class="t20-club-regla" id="t20ClubRegla">Cada compra en el local o en la página suma puntos que cambiás por descuentos, medias y calzado gratis.</p>
-          <a class="btn btn-rosa" href="puntos.html">Unirme al club</a>
-          <a class="t20-club-ya" href="puntos.html">Ya soy socio: ver mis puntos</a>
-        </div>
-        <ul class="t20-club-premios" id="t20ClubPremios" aria-label="Premios del club"></ul>
-      </section>
-      <div class="ventajas">`],
-]);
+// El club de puntos es solo de Nací Reina (2026-12-10, pedido del dueño): se sacan sus bloques del HTML
+html = html.replace(/[ \t]*<!-- club -->[\s\S]*?<!-- \/club -->\n?/g, "");
 
 // cinta transportadora de calzado al final de la portada (la llena todo20.js) y su script
 html = reemplazar(html, [
   [/(<div class="puntos" id="heroPuntos"[^>]*><\/div>\s*<\/div>\s*<\/div>)/, '$1\n      <div class="t20-cinta" aria-label="Novedades"><div class="t20-pista"></div></div>'],
-  ['<script src="tienda.js"></script>', '<script src="tienda.js"></script>\n<script src="puntos-logica.js"></script>\n<script src="todo20.js"></script>'],
+  ['<script src="tienda.js"></script>', '<script src="tienda.js"></script>\n<script src="todo20.js"></script>'],
 ]);
 fs.writeFileSync(path.join(SALIDA, "index.html"), html);
 
