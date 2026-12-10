@@ -1,13 +1,43 @@
 {
+  "redirects": [
+    {
+      "source": "/((?!api/|admin|productos\\.js|ajustes\\.js|img/|fotos/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "^(www\\.)?todo20calzados\\.(com|vercel\\.app)$"
+        }
+      ],
+      "destination": "https://nacireinacalzados.com/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [
-    { "source": "/api/opiniones", "destination": "/api/carrito?op=opiniones" },
-    { "source": "/api/puntos", "destination": "/api/carrito?op=puntos" },
-    { "source": "/club", "destination": "/puntos.html" },
-    { "source": "/club/local", "destination": "/puntos-local.html" },
-    { "source": "/api/salud", "destination": "/api/stock?op=salud" }
+    {
+      "source": "/api/opiniones",
+      "destination": "/api/carrito?op=opiniones"
+    },
+    {
+      "source": "/api/puntos",
+      "destination": "/api/carrito?op=puntos"
+    },
+    {
+      "source": "/club",
+      "destination": "/puntos.html"
+    },
+    {
+      "source": "/club/local",
+      "destination": "/puntos-local.html"
+    },
+    {
+      "source": "/api/salud",
+      "destination": "/api/stock?op=salud"
+    }
   ],
   "functions": {
-    "api/whatsapp.js": { "maxDuration": 60 }
+    "api/whatsapp.js": {
+      "maxDuration": 60
+    }
   },
   "git": {
     "deploymentEnabled": {
