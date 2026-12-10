@@ -52,24 +52,29 @@ async function aplicarPreciosFijos() {
   }
 }
 
-// Stock inicial de los productos nuevos: si en productos.js tienen stockInicial (ej. 1), se cargan esos pares
-// en cada talle y color una sola vez por tienda. Si el talle ya lleva la cuenta (lo cargó el editor), no se pisa.
+// Stock inicial de lo nuevo: stockInicial (ej. 1) en un producto vale para todos sus colores; en un color, solo para ese
+// color (para colores nuevos de un modelo que ya estaba). Se carga en cada talle una sola vez por tienda y color.
+// Si el talle ya lleva la cuenta (lo cargó el editor), no se pisa.
 async function aplicarStockInicial() {
   if (!db.hayDB()) return;
   for (const p of CATALOGO.productos) {
-    if (!(p.stockInicial > 0) || p.oculto || !M.vende(p)) continue;
-    const candado = `${M.pre}stock-inicial:${p.id}`;
-    if (!(await db.guardarSiNoExiste(candado, { fecha: new Date().toISOString() }))) continue;
-    try {
-      const hay = await db.leerPares(), cambios = {};
-      for (const c of p.colores || []) for (const t of (c.talles || p.talles || [])) {
-        const k = `${p.id}|${c.id}|${t}`;
-        if (!(k in hay)) cambios[k] = p.stockInicial;
+    if (p.oculto || !M.vende(p)) continue;
+    for (const c of p.colores || []) {
+      const n = c.stockInicial || p.stockInicial;
+      if (!(n > 0) || c.oculto) continue;
+      const candado = `${M.pre}stock-inicial:${p.id}:${c.id}`;
+      if (!(await db.guardarSiNoExiste(candado, { fecha: new Date().toISOString() }))) continue;
+      try {
+        const hay = await db.leerPares(), cambios = {};
+        for (const t of (c.talles || p.talles || [])) {
+          const k = `${p.id}|${c.id}|${t}`;
+          if (!(k in hay)) cambios[k] = n;
+        }
+        if (Object.keys(cambios).length) await db.cambiarPares(cambios);
+      } catch (e) {
+        await db.comando("DEL", candado).catch(() => {});
+        throw e;
       }
-      if (Object.keys(cambios).length) await db.cambiarPares(cambios);
-    } catch (e) {
-      await db.comando("DEL", candado).catch(() => {});
-      throw e;
     }
   }
 }
