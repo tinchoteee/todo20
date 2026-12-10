@@ -52,11 +52,34 @@ async function aplicarPreciosFijos() {
   }
 }
 
+// Stock inicial de los productos nuevos: si en productos.js tienen stockInicial (ej. 1), se cargan esos pares
+// en cada talle y color una sola vez por tienda. Si el talle ya lleva la cuenta (lo cargó el editor), no se pisa.
+async function aplicarStockInicial() {
+  if (!db.hayDB()) return;
+  for (const p of CATALOGO.productos) {
+    if (!(p.stockInicial > 0) || p.oculto || !M.vende(p)) continue;
+    const candado = `${M.pre}stock-inicial:${p.id}`;
+    if (!(await db.guardarSiNoExiste(candado, { fecha: new Date().toISOString() }))) continue;
+    try {
+      const hay = await db.leerPares(), cambios = {};
+      for (const c of p.colores || []) for (const t of (c.talles || p.talles || [])) {
+        const k = `${p.id}|${c.id}|${t}`;
+        if (!(k in hay)) cambios[k] = p.stockInicial;
+      }
+      if (Object.keys(cambios).length) await db.cambiarPares(cambios);
+    } catch (e) {
+      await db.comando("DEL", candado).catch(() => {});
+      throw e;
+    }
+  }
+}
+
 // Precios y agotados del editor + los pares que hay de cada talle
 async function leerAjustes() {
   let ajustes = {}, pares = {};
   try { await aplicarAumentos(); } catch (e) { console.error("No se pudo aplicar el aumento", e.message); }
   try { await aplicarPreciosFijos(); } catch (e) { console.error("No se pudo fijar el precio", e.message); }
+  try { await aplicarStockInicial(); } catch (e) { console.error("No se pudo cargar el stock inicial", e.message); }
   try { ajustes = await db.leer(M.pre + "ajustes", {}) || {}; }
   catch (e) { console.error("No se pudieron leer los ajustes", e.message); }
   try { pares = await db.leerPares(); }
