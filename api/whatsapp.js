@@ -57,11 +57,16 @@ function firmaValida(encabezado, crudo, secreto) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Número conectado a YCloud (el asistente y el reenvío). Va solo en Vercel: YCLOUD_NUMERO.
+// El WhatsApp que ven los clientes es otro (productos.js → whatsapp).
+const NUMERO_YCLOUD = soloNumeros(process.env.YCLOUD_NUMERO);
+
 async function ycloud(cuerpo) {
+  if (!NUMERO_YCLOUD) { await anotar("error", { estado: 0, detalle: "Falta la variable YCLOUD_NUMERO en Vercel" }); return false; }
   const r = await fetch("https://api.ycloud.com/v2/whatsapp/messages/sendDirectly", {
     method: "POST",
     headers: { "X-API-Key": process.env.YCLOUD_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: "+" + CATALOGO.whatsapp, ...cuerpo }),
+    body: JSON.stringify({ from: "+" + NUMERO_YCLOUD, ...cuerpo }),
     signal: AbortSignal.timeout(10000)
   });
   if (!r.ok) {
@@ -287,7 +292,7 @@ const TIPOS = { audio: "un audio", voice: "un audio", image: "una foto", video: 
 
 async function mensajeDelCliente(m) {
   const tel = soloNumeros(m.from);
-  if (!tel || tel === soloNumeros(CATALOGO.whatsapp)) return;
+  if (!tel || tel === NUMERO_YCLOUD) return;
   // Los mensajes del dueño al número del local no se contestan (pero abren la ventana de 24 hs para los avisos)
   if (tel === soloNumeros(process.env.WHATSAPP_AVISOS_NUMERO)) return;
   // YCloud reintenta si tardamos: cada mensaje se atiende una sola vez

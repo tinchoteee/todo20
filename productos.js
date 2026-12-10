@@ -8,7 +8,7 @@
   else window.CATALOGO = catalogo;
 })({
   // WhatsApp del local: 549 + código de área sin 0 + número sin 15. Ej: 5491123456789
-  whatsapp: "5491124741073",
+  whatsapp: "5491169490396",
   metaPixel: "804847412723249",   // Píxel de Meta (no es secreto; en Vercel META_PIXEL_ID lo reemplaza)
 
   local: { direccion: "Av. de Mayo 1614, Ramos Mejía", cp: "1704" },

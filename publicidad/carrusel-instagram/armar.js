@@ -85,7 +85,7 @@ const slides = [
     <span class="flecha" style="font-size:40px;padding:20px 44px">nacireinacalzados.com</span>
     <p style="font-size:32px;margin-top:40px;color:#f3d6e6">o escribinos por WhatsApp 💬</p>
   </div>
-  <div class="pie" style="font-size:28px">WhatsApp 11 2474 1073 · Av. de Mayo 1614, Ramos Mejía</div>`,
+  <div class="pie" style="font-size:28px">WhatsApp 11 6949 0396 · Av. de Mayo 1614, Ramos Mejía</div>`,
 ];
 
 (async () => {
