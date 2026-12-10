@@ -1,6 +1,6 @@
 # Tienda Nací Reina Calzados
 
-Tienda online del local de calzado Nací Reina (Av. de Mayo 1614, Ramos Mejía, CP 1704). **En la página se muestra "Av. de Mayo 1600"** (pedido del dueño, por temas legales todavía no puede publicar la altura exacta): no poner 1614 en nada público. En Zipnova sigue la dirección real para que el correo retire. La dueña/el dueño no es técnico/a: hablale en español rioplatense, simple y paso a paso. Quiere una tienda que venda sola, estilo Tiendanube/Nike.
+Tienda online del local de calzado Nací Reina (Av. de Mayo 1614, Ramos Mejía, CP 1704). **Desde 2026-12-10 la página muestra la dirección real "Av. de Mayo 1614"** (pedido del dueño; antes mostraba 1600 por temas legales, ya no hace falta). También en la bio de Instagram. En Zipnova sigue la dirección real para que el correo retire. La dueña/el dueño no es técnico/a: hablale en español rioplatense, simple y paso a paso. Quiere una tienda que venda sola, estilo Tiendanube/Nike.
 
 ## Cómo está armada
 - Sitio estático + funciones serverless para **Vercel** (carpeta `api/`, CommonJS, Node 20+, sin dependencias).

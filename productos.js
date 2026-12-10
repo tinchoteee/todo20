@@ -11,7 +11,7 @@
   whatsapp: "5491124741073",
   metaPixel: "804847412723249",   // Píxel de Meta (no es secreto; en Vercel META_PIXEL_ID lo reemplaza)
 
-  local: { direccion: "Av. de Mayo 1600, Ramos Mejía", cp: "1704" },
+  local: { direccion: "Av. de Mayo 1614, Ramos Mejía", cp: "1704" },
   // Productos que NO se venden en cada tienda (mismo catálogo para Nací Reina y Todo20 Calzados). Poner los ids.
   excluirEn: { nacireina: [], todo20: [110, 30, 37, 42, 49, 57, 59, 60, 61, 62, 63, 65, 66, 67, 16, 18, 21, 22, 23, 25, 35, 51, 52, 53, 54, 55, 87, 92, 97, 17, 26, 27, 73] },
 
