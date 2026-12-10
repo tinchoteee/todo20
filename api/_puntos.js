@@ -1,12 +1,12 @@
-// Club de puntos de Todo20: los clientes se crean una cuenta (nombre, celular y un PIN de 4 números),
+// Club de puntos de Nací Reina (2026-12-10; antes era de Todo20): los clientes se crean una cuenta (nombre, celular y un PIN de 4 números),
 // el local les carga los puntos de cada compra y ellos los canjean por premios.
 // Entra por /api/puntos (vercel.json lo manda a api/carrito.js?op=puntos: el plan gratis de Vercel permite 12 funciones).
 // Las cuentas están en puntos-logica.js (las comparte con la página).
 //
 // Usa la misma base de datos (Upstash) y la misma contraseña del editor (ADMIN_CLAVE) que la tienda.
-// Está prendido en Todo20 (MARCA=todo20). En otra tienda se prende con la variable PUNTOS=si y se apaga con PUNTOS=no.
+// Está prendido en Nací Reina (sin MARCA). En otra tienda (ej. Todo20) se prende con la variable PUNTOS=si y se apaga con PUNTOS=no.
 //
-// Base de datos (prefijo de la marca, ej. "todo20:"):
+// Base de datos (prefijo de la marca, ej. "nacireina:"):
 //   puntos:cfg            reglas y premios
 //   puntos:socio:<tel>    la cuenta de cada cliente (saldo, movimientos, PIN cifrado)
 //   puntos:indice         hash tel → "nombre|código|saldo" (para buscar rápido desde el panel)
@@ -23,7 +23,7 @@ const L = require("../puntos-logica.js");
 
 const P = M.pre + "puntos:";
 const SESION = 120 * L.DIA;   // el cliente queda adentro 4 meses
-const activo = () => process.env.PUNTOS !== "no" && (M.id === "todo20" || process.env.PUNTOS === "si");
+const activo = () => process.env.PUNTOS !== "no" && (M.id === "nacireina" || process.env.PUNTOS === "si");
 const secreto = () => process.env.PUNTOS_SECRETO || process.env.ADMIN_CLAVE || "";
 const ip = req => String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "sin-ip";
 const error = (msg, status = 400) => Object.assign(new Error(msg), { status });

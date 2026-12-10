@@ -34,7 +34,7 @@
     const telDe = t => { const tel = L.normalizarTel(t); if (!tel) throw falla("Revisá el celular: tiene que tener 10 números con el código de área (ej. 11 2345 6789)."); return tel; };
 
     switch (accion) {
-      case "info": return fin({ marca: "Todo20 Calzados", cfg: cfgPub, demo: true });
+      case "info": return fin({ marca: "Nací Reina Calzados", cfg: cfgPub, demo: true });
       case "alta": {
         const tel = telDe(b.tel), nombre = L.texto(b.nombre, 40);
         if (nombre.length < 2) throw falla("Escribí tu nombre.");

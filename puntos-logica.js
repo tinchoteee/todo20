@@ -1,4 +1,4 @@
-// Club de puntos (Todo20): las cuentas de los puntos, compartidas entre el servidor (api/_puntos.js)
+// Club de puntos (Nací Reina): las cuentas de los puntos, compartidas entre el servidor (api/_puntos.js)
 // y la página (modo prueba sin servidor). Acá no se guarda nada: solo se calcula.
 //
 // Reglas (se cambian desde el panel del local, "Premios y reglas"):
