@@ -172,8 +172,14 @@ $("#listaProd").addEventListener("click", async e => {
 $("#listaProd").addEventListener("click", e => {
   const chip = e.target.closest(".chip"); if (!chip) return;
   const id = +chip.closest(".ficha").dataset.id, cid = chip.closest(".color-box").dataset.cid, t = +chip.dataset.talle;
-  // Si ese talle lleva la cuenta de pares, manda el número: se cambia en el cuadradito
-  if (pares[clavePar(id, cid, t)] != null) { chip.nextElementSibling.focus(); chip.nextElementSibling.select(); return; }
+  // Si ese talle lleva la cuenta de pares: con pares, un toque lo pasa a 0 (agotado);
+  // en 0, se escribe en el cuadradito cuántos pares entraron
+  const kp = clavePar(id, cid, t);
+  if (pares[kp] != null) {
+    if (pares[kp] > 0) { pares[kp] = 0; repintarFicha(id); }
+    else { chip.nextElementSibling.focus(); chip.nextElementSibling.select(); }
+    return;
+  }
   const c = ajColor(id, cid);
   const sin = new Set(c.sinTalle || []);
   sin.has(t) ? sin.delete(t) : sin.add(t);
