@@ -63,10 +63,13 @@ function medirGoogle(evento, d, id) {
   const nombre = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout", Purchase: "purchase", Search: "search" }[evento];
   if (!nombre) return;
   const dl = window.dataLayer = window.dataLayer || [];
-  if (nombre === "search") { dl.push({ event: "search", search_term: d.search_string }); return; }
+  const ga = typeof window.gtag === "function" ? window.gtag : null;   // Google Analytics directo (index.html)
+  if (nombre === "search") { if (ga) ga("event", "search", { search_term: d.search_string }); else dl.push({ event: "search", search_term: d.search_string }); return; }
   const items = (d.content_ids || []).map(i => { const p = producto(+i); return { item_id: String(i), item_name: p ? p.nombre : (d.content_name || ""), item_category: p ? nombreCat(p.cat) : undefined }; });
+  const datos = { currency: "ARS", value: d.value || 0, ...(id ? { transaction_id: String(id) } : {}), items };
+  if (ga) { ga("event", nombre, datos); return; }
   dl.push({ ecommerce: null });
-  dl.push({ event: nombre, ecommerce: { currency: "ARS", value: d.value || 0, ...(id ? { transaction_id: String(id) } : {}), items } });
+  dl.push({ event: nombre, ecommerce: datos });
 }
 // Para Google: cada producto con su propia dirección (?p=ID, la del sitemap), descripción y ficha de producto.
 const SITIO_WEB = "https://nacireinacalzados.com/";
