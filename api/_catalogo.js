@@ -79,11 +79,27 @@ async function aplicarStockInicial() {
   }
 }
 
+// Stock fijado por el dueño: pone esas cantidades exactas una sola vez (pisa lo que hubiera).
+// Después se puede cambiar desde el editor y las ventas descuentan como siempre.
+const STOCK_FIJO = [
+  { id: "2026-12-13-jean", pares: { "111|jean|35": 0, "111|jean|36": 1, "111|jean|37": 1, "111|jean|38": 1, "111|jean|39": 1, "111|jean|40": 1 } },
+];
+async function aplicarStockFijo() {
+  if (!db.hayDB()) return;
+  for (const sf of STOCK_FIJO) {
+    const candado = `${M.pre}stock-fijo:${sf.id}`;
+    if (!(await db.guardarSiNoExiste(candado, { fecha: new Date().toISOString() }))) continue;
+    try { await db.cambiarPares(sf.pares); }
+    catch (e) { await db.comando("DEL", candado).catch(() => {}); throw e; }
+  }
+}
+
 // Precios y agotados del editor + los pares que hay de cada talle
 async function leerAjustes() {
   let ajustes = {}, pares = {};
   try { await aplicarAumentos(); } catch (e) { console.error("No se pudo aplicar el aumento", e.message); }
   try { await aplicarPreciosFijos(); } catch (e) { console.error("No se pudo fijar el precio", e.message); }
+  try { await aplicarStockFijo(); } catch (e) { console.error("No se pudo fijar el stock", e.message); }
   try { await aplicarStockInicial(); } catch (e) { console.error("No se pudo cargar el stock inicial", e.message); }
   try { ajustes = await db.leer(M.pre + "ajustes", {}) || {}; }
   catch (e) { console.error("No se pudieron leer los ajustes", e.message); }
