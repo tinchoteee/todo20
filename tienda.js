@@ -422,7 +422,7 @@ function mostrarProducto(id, colorPedido) {
   if (sel.id !== id) medir("ViewContent", { content_ids: [String(id)], content_name: p.nombre, content_type: "product", value: (rangoDe(p) || {}).min || 0 });
   const pedido = (p.colores || []).some(c => c.id === colorPedido) ? colorPedido : null;
   if (sel.id !== id) Object.assign(sel, { id, color: pedido || (p.colores && p.colores.length === 1 ? p.colores[0].id : null), talle: null, foto: null });
-  document.title = `${p.nombre} · ${MARCA.nombreLargo}`;
+  document.title = `${p.nombre} | ${MARCA.nombreLargo} · ${nombreCat(p.cat)} en Ramos Mejía y envíos a todo el país`;
   seoPagina(p);
   $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="#cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
   $("#pCat").textContent = nombreCat(p.cat);
@@ -581,7 +581,7 @@ const val = id => document.getElementById(id).value.trim();
 
 function mostrarCheckout() {
   if (!carrito.length || hayConsultar()) { location.hash = ""; abrirCarrito(); return; }
-  document.title = "Finalizar compra · " + MARCA.nombreLargo;
+  document.title = "Finalizar compra | " + MARCA.nombreLargo + " · Envíos a todo el país y retiro en Ramos Mejía";
   medir("InitiateCheckout", { value: cuenta().total, num_items: carrito.reduce((a, i) => a + i.cant, 0), content_ids: carrito.map(i => String(i.id)), content_type: "product" });
   // Si ya calculó el envío en la página del producto, se completa solo
   const z = leer("nacireina-cp", {});
@@ -876,9 +876,9 @@ function ruta() {
   $("#flotante").hidden = !WHATSAPP || vista === "checkout";
   if (vista === "producto") { const [pid, col] = h.slice(2).split("/"); mostrarProducto(+pid, col); window.scrollTo(0, 0); return; }
   if (vista === "checkout") { mostrarCheckout(); window.scrollTo(0, 0); return; }
-  document.title = MARCA.nombreLargo + " | Botas, zapatillas y sandalias en Ramos Mejía";
+  document.title = MARCA.nombreLargo + " | Botas texanas, borcegos, zapatillas, sandalias y suecos en Ramos Mejía";
   seoPagina(null);
-  if (h.startsWith("cat/")) { catActual = h.slice(4); pintarCatalogo(); $("#catalogo").scrollIntoView(); return; }
+  if (h.startsWith("cat/")) { catActual = h.slice(4); document.title = `${nombreCat(catActual)} | ${MARCA.nombreLargo} · Ramos Mejía y envíos a todo el país`; pintarCatalogo(); $("#catalogo").scrollIntoView(); return; }
   pintarCatalogo();
   const destino = h && document.getElementById(h);
   if (destino && destino.tagName === "DETAILS") destino.open = true;
