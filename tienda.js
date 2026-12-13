@@ -72,7 +72,7 @@ function medirGoogle(evento, d, id) {
   dl.push({ event: nombre, ecommerce: datos });
 }
 // Para Google: cada producto con su propia dirección (?p=ID, la del sitemap), descripción y ficha de producto.
-const SITIO_WEB = "https://nacireinacalzados.com/";
+const SITIO_WEB = "https://www.nacireinacalzados.com/";   // el dominio sin www redirige a www (Vercel)
 function seoPagina(p) {
   const head = document.head, base = SITIO_WEB;
   const canon = head.querySelector('link[rel="canonical"]'), desc = head.querySelector('meta[name="description"]');

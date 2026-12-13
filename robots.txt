@@ -5,4 +5,4 @@ Disallow: /club/local
 Disallow: /puntos-local.html
 Disallow: /api/
 
-Sitemap: https://nacireinacalzados.com/sitemap.xml
+Sitemap: https://www.nacireinacalzados.com/sitemap.xml
