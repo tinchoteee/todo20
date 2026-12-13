@@ -8,6 +8,9 @@ const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&am
 const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
 const PRODUCTOS = CATALOGO.productos.filter(p => !p.oculto);
 const fotoDe = p => p.foto || ((p.colores || []).find(c => c.foto) || {}).foto || "img/isotipo.svg";
+// Miniatura liviana (fotos/mini/*.webp, 160 px) en vez de la foto grande de 1400 px; si falta, usa la grande
+const fotoChica = p => { const f = fotoDe(p); return /^fotos\/[^/]+\.(jpe?g|png|webp)$/i.test(f) ? f.replace(/^fotos\/(.+)\.\w+$/, "fotos/mini/$1.webp") : f; };
+const imgFicha = p => `<img src="${esc(fotoChica(p))}" data-grande="${esc(fotoDe(p))}" alt="" width="64" height="64" loading="lazy" decoding="async" onerror="if(this.dataset.grande&&this.src.indexOf(this.dataset.grande)<0){this.src=this.dataset.grande}">`;
 
 let permiso = sessionStorage.getItem("nr-permiso") || "";
 let guardado = { productos: {} };   // lo que está en la base de datos
@@ -84,8 +87,15 @@ function paresCambiados(id) {
   return out;
 }
 const hayCambios = () => JSON.stringify(limpio(ajustes)) !== JSON.stringify(limpio(guardado)) || Object.keys(paresCambiados()).length > 0;
-const cambiado = id => JSON.stringify(limpio({ productos: { [id]: ajustes.productos[id] } })) !== JSON.stringify(limpio({ productos: { [id]: guardado.productos[id] } }))
-  || Object.keys(paresCambiados(id)).length > 0;
+// Productos con pares cambiados, en una sola pasada (antes se recorría todo por cada producto)
+function idsParesCambiados() {
+  const out = new Set();
+  for (const k of new Set([...Object.keys(pares), ...Object.keys(paresGuardado)]))
+    if ((pares[k] ?? null) !== (paresGuardado[k] ?? null)) out.add(+k.slice(0, k.indexOf("|")));
+  return out;
+}
+const ajusteCambiado = id => JSON.stringify(limpio({ productos: { [id]: ajustes.productos[id] } })) !== JSON.stringify(limpio({ productos: { [id]: guardado.productos[id] } }));
+const cambiado = (id, conPares) => ajusteCambiado(id) || (conPares || idsParesCambiados()).has(id);
 
 // Saca lo vacío para poder comparar
 function limpio(a) {
@@ -110,16 +120,16 @@ function limpio(a) {
   return { productos: out };
 }
 
-function ficha(p) {
+function ficha(p, cp) {
   const a = ajustes.productos[p.id] || {};
   // Sacado de la tienda: ficha chiquita con el botón para volver a mostrarlo
   if (a.eliminado) return `<article class="ficha eliminada" data-id="${p.id}">
-    <div class="ficha-h"><img src="${esc(fotoDe(p))}" alt=""><div><b>${esc(p.nombre)}</b><small>No se ve en la tienda</small></div></div>
+    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(p.nombre)}</b><small>No se ve en la tienda</small></div></div>
     <button class="btn btn-borde" data-restaurar>↩ Volver a mostrar en la tienda</button>
   </article>`;
   const precio = a.precio > 0 ? a.precio : p.precio;
-  return `<article class="ficha${a.agotado ? " off" : ""}${cambiado(p.id) ? " cambiada" : ""}" data-id="${p.id}">
-    <div class="ficha-h"><img src="${esc(fotoDe(p))}" alt=""><div><b>${esc(p.nombre)}</b><small>${esc(p.cat)}</small></div>
+  return `<article class="ficha${a.agotado ? " off" : ""}${cambiado(p.id, cp) ? " cambiada" : ""}" data-id="${p.id}">
+    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(p.nombre)}</b><small>${esc(p.cat)}</small></div>
       <button class="sacar" data-eliminar aria-label="Sacar ${esc(p.nombre)} de la tienda" title="Sacar de la tienda">🗑</button></div>
     <label class="fila-precio"><span style="font-weight:600">Precio $</span>
       <input class="in" inputmode="numeric" data-precio value="${precio > 0 ? precio : ""}" placeholder="Consultar" aria-label="Precio de ${esc(p.nombre)}"></label>
@@ -138,12 +148,14 @@ function ficha(p) {
   </article>`;
 }
 function pintarStock() {
+  const cp = idsParesCambiados();
   const q = $("#buscar").value.trim().toLowerCase();
   const lista = PRODUCTOS.filter(p => !q || p.nombre.toLowerCase().includes(q) || p.cat.includes(q));
   const fuera = p => Boolean((ajustes.productos[p.id] || {}).eliminado);
   const sacados = lista.filter(fuera);
-  $("#listaProd").innerHTML = (lista.filter(p => !fuera(p)).map(ficha).join("")
-    + (sacados.length ? `<h3 class="titulo-sacados">Sacados de la tienda (${sacados.length})</h3>` + sacados.map(ficha).join("") : ""))
+  const f = p => ficha(p, cp);
+  $("#listaProd").innerHTML = (lista.filter(p => !fuera(p)).map(f).join("")
+    + (sacados.length ? `<h3 class="titulo-sacados">Sacados de la tienda (${sacados.length})</h3>` + sacados.map(f).join("") : ""))
     || `<p class="ayuda">No hay productos con “${esc(q)}”.</p>`;
   actualizarBarra();
 }
@@ -154,11 +166,13 @@ function repintarFicha(id) {
   actualizarBarra();
 }
 function actualizarBarra() {
-  const n = PRODUCTOS.filter(p => cambiado(p.id)).length;
+  const cp = idsParesCambiados();
+  const n = PRODUCTOS.filter(p => cambiado(p.id, cp)).length;
   $("#barraGuardar").hidden = !n || $("#tab-stock").hidden;
   $("#txtCambios").textContent = n === 1 ? "1 producto con cambios" : `${n} productos con cambios`;
 }
-$("#buscar").addEventListener("input", pintarStock);
+let esperaBuscar;
+$("#buscar").addEventListener("input", () => { clearTimeout(esperaBuscar); esperaBuscar = setTimeout(pintarStock, 150); });
 
 // Sacar un producto de la tienda (o volver a mostrarlo): se guarda en el momento
 $("#listaProd").addEventListener("click", async e => {
