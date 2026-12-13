@@ -56,7 +56,46 @@ const pixelListo = configPublica.then(c => {
   fbq("track", "PageView");
   return true;
 });
-const medir = (evento, datos, id) => pixelListo.then(ok => { if (ok) fbq("track", evento, { currency: "ARS", ...datos }, id ? { eventID: id } : undefined); });
+const medir = (evento, datos, id) => { medirGoogle(evento, datos, id); return pixelListo.then(ok => { if (ok) fbq("track", evento, { currency: "ARS", ...datos }, id ? { eventID: id } : undefined); }); };
+// Google Tag Manager (index.html): los mismos momentos con los nombres de Google Analytics 4
+// (view_item, add_to_cart, begin_checkout, purchase, search). En GTM se usan con un activador "Evento personalizado".
+function medirGoogle(evento, d, id) {
+  const nombre = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout", Purchase: "purchase", Search: "search" }[evento];
+  if (!nombre) return;
+  const dl = window.dataLayer = window.dataLayer || [];
+  if (nombre === "search") { dl.push({ event: "search", search_term: d.search_string }); return; }
+  const items = (d.content_ids || []).map(i => { const p = producto(+i); return { item_id: String(i), item_name: p ? p.nombre : (d.content_name || ""), item_category: p ? nombreCat(p.cat) : undefined }; });
+  dl.push({ ecommerce: null });
+  dl.push({ event: nombre, ecommerce: { currency: "ARS", value: d.value || 0, ...(id ? { transaction_id: String(id) } : {}), items } });
+}
+// Para Google: cada producto con su propia dirección (?p=ID, la del sitemap), descripción y ficha de producto.
+const SITIO_WEB = "https://nacireinacalzados.com/";
+function seoPagina(p) {
+  const head = document.head, base = SITIO_WEB;
+  const canon = head.querySelector('link[rel="canonical"]'), desc = head.querySelector('meta[name="description"]');
+  if (!seoPagina.inicio) seoPagina.inicio = { canon: canon && canon.href, desc: desc && desc.content };
+  let ld = document.getElementById("ldProducto");
+  if (!p) {
+    if (canon && seoPagina.inicio.canon) canon.href = seoPagina.inicio.canon;
+    if (desc && seoPagina.inicio.desc) desc.content = seoPagina.inicio.desc;
+    if (ld) ld.remove();
+    return;
+  }
+  if (!/nacireina/.test(location.hostname) && location.hostname !== "localhost") return;   // solo en Nací Reina
+  const rango = rangoDe(p), talles = p.talles || [], colores = (p.colores || []).filter(c => !c.oculto);
+  const texto = [p.desc || p.nombre, rango ? `Desde ${pesos(rango.min)}.` : "", colores.length > 1 ? `Colores: ${colores.map(c => c.nombre).join(", ")}.` : "",
+    talles.length ? `Talles del ${talles[0]} al ${talles[talles.length - 1]}.` : "", "Envíos a todo el país o retiro en Ramos Mejía."].filter(Boolean).join(" ");
+  if (canon) canon.href = base + "?p=" + p.id;
+  if (desc) desc.content = texto.slice(0, 300);
+  if (!ld) { ld = document.createElement("script"); ld.type = "application/ld+json"; ld.id = "ldProducto"; head.appendChild(ld); }
+  const fotos = [...new Set(colores.map(c => c.foto).filter(Boolean))].map(f => new URL(f, base).href);
+  ld.textContent = JSON.stringify({
+    "@context": "https://schema.org", "@type": "Product", name: p.nombre, description: texto, sku: String(p.id),
+    image: fotos.slice(0, 6), brand: { "@type": "Brand", name: "Nací Reina" }, category: "Calzado > " + nombreCat(p.cat),
+    offers: rango ? { "@type": "AggregateOffer", priceCurrency: "ARS", lowPrice: rango.min, highPrice: rango.max || rango.min, offerCount: Math.max(1, colores.length),
+      availability: p.agotado ? "https://schema.org/OutOfStock" : "https://schema.org/InStock", url: base + "?p=" + p.id } : undefined
+  });
+}
 
 async function api(ruta, datos) {
   let r;
@@ -381,6 +420,7 @@ function mostrarProducto(id, colorPedido) {
   const pedido = (p.colores || []).some(c => c.id === colorPedido) ? colorPedido : null;
   if (sel.id !== id) Object.assign(sel, { id, color: pedido || (p.colores && p.colores.length === 1 ? p.colores[0].id : null), talle: null, foto: null });
   document.title = `${p.nombre} · ${MARCA.nombreLargo}`;
+  seoPagina(p);
   $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="#cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
   $("#pCat").textContent = nombreCat(p.cat);
   $("#pNombre").textContent = p.nombre;
@@ -834,6 +874,7 @@ function ruta() {
   if (vista === "producto") { const [pid, col] = h.slice(2).split("/"); mostrarProducto(+pid, col); window.scrollTo(0, 0); return; }
   if (vista === "checkout") { mostrarCheckout(); window.scrollTo(0, 0); return; }
   document.title = MARCA.nombreLargo + " | Botas, zapatillas y sandalias en Ramos Mejía";
+  seoPagina(null);
   if (h.startsWith("cat/")) { catActual = h.slice(4); pintarCatalogo(); $("#catalogo").scrollIntoView(); return; }
   pintarCatalogo();
   const destino = h && document.getElementById(h);

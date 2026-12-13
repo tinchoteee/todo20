@@ -16,6 +16,14 @@ const url = f => BASE + String(f).split("/").map(encodeURIComponent).join("/");
 
 module.exports = async function handler(req, res) {
   const productos = (await productosActuales()).filter(p => !p.oculto);
+  // /sitemap.xml (rewrite en vercel.json): la lista de páginas para Google, con un link por producto activo.
+  if (req.query && req.query.formato === "sitemap") {
+    const loc = u => `  <url><loc>${u.replace(/&/g, "&amp;")}</loc></url>`;
+    const urls = [BASE, BASE + "club", ...productos.filter(p => aplicarAjustes.rangoDe(p)).map(p => `${BASE}?p=${p.id}`)];
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(loc).join("\n")}\n</urlset>\n`);
+  }
   const pctT = Number((CATALOGO.transferencia || {}).porcentaje) || 0;
   const cols = ["id", "title", "description", "availability", "condition", "price", "link", "image_link", "additional_image_link", "brand", "google_product_category", "product_type", "color", "size"];
   const filas = [cols.join(",")];

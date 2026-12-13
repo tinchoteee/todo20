@@ -30,6 +30,10 @@
       "destination": "/puntos-local.html"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/catalogo?formato=sitemap"
+    },
+    {
       "source": "/api/salud",
       "destination": "/api/stock?op=salud"
     }
