@@ -3,7 +3,7 @@
 //
 // Forma de los ajustes guardados:
 // { productos: { "7": { precio: 32000, agotado: false, eliminado: false,
-//                       colores: { "verde": { precio: 34000, agotado: false, sinTalle: [35, 44] } } } },
+//                       colores: { "verde": { precio: 34000, agotado: false, eliminado: false, sinTalle: [35, 44] } } } },
 //   pares: { "7|verde|38": 3 } }   ← pares que hay de cada talle (se descuentan solos con cada venta).
 //                                   Un talle sin número no lleva la cuenta; con 0 queda agotado.
 (function (fn) {
@@ -15,9 +15,13 @@
     const pares = (ajustes && ajustes.pares) || {};
     // Los productos o colores con oculto:true están desactivados: no se muestran ni se pueden comprar.
     // Los que el dueño sacó desde el editor ("Sacar de la tienda") tienen eliminado:true en los ajustes.
-    return productos.filter(p => !p.oculto && !(aj[p.id] && aj[p.id].eliminado)).map(original => {
+    // Un color que el dueño sacó desde el editor tiene eliminado:true en los ajustes de ese color.
+    const colorFuera = (a, c) => Boolean(a && a.colores && a.colores[c.id] && a.colores[c.id].eliminado);
+    return productos.filter(p => !p.oculto && !(aj[p.id] && aj[p.id].eliminado)
+      // si se sacaron todos sus colores, el modelo tampoco se muestra
+      && !((p.colores || []).length && (p.colores || []).every(c => c.oculto || colorFuera(aj[p.id], c)))).map(original => {
       const a = aj[original.id] || {};
-      const p = { ...original, colores: (original.colores || []).filter(c => !c.oculto).map(c => ({ ...c })) };
+      const p = { ...original, colores: (original.colores || []).filter(c => !c.oculto && !colorFuera(a, c)).map(c => ({ ...c })) };
       if (a.precio > 0) p.precio = a.precio;
       p.agotado = Boolean(a.agotado);
       for (const c of p.colores) {

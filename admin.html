@@ -33,6 +33,11 @@
   .ficha-h{grid-template-columns:64px 1fr auto}
   .ficha .sacar{border:1px solid #e3c9c9;background:none;border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer}
   .ficha .sacar:hover{background:#fbeaea}
+  /* Tachito del color: más chico que el del modelo entero */
+  .sacar-color{border:1px solid #e3c9c9;background:none;border-radius:7px;width:26px;height:26px;padding:0;font-size:12px;line-height:1;cursor:pointer;flex:none}
+  .sacar-color:hover{background:#fbeaea}
+  .colores-sacados{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--tinta-2)}
+  .btn-mini{border:1px solid var(--borde);background:var(--blanco);border-radius:99px;padding:4px 10px;font-size:13px;cursor:pointer}
   .ficha.eliminada{opacity:.75}
   .ficha.eliminada .ficha-h{grid-template-columns:64px 1fr}
   .titulo-sacados{margin:18px 0 4px;font-size:16px}
@@ -113,7 +118,7 @@
     </div>
 
     <section id="tab-stock">
-      <p class="ayuda" style="margin-bottom:12px">En el cuadradito de abajo de cada talle poné <b>cuántos pares hay</b>: con cada venta se descuentan solos y, cuando llegan a 0, el talle aparece <b>agotado</b> en la tienda. Si lo dejás vacío (–), no se lleva la cuenta y podés tocar el talle para marcarlo agotado (tachado) o disponible (verde). Si tiene pares cargados, al tocar el talle verde pasa a 0 y queda agotado de una. Los cambios se ven en la tienda unos segundos después de guardar.</p>
+      <p class="ayuda" style="margin-bottom:12px">En el cuadradito de abajo de cada talle poné <b>cuántos pares hay</b>: con cada venta se descuentan solos y, cuando llegan a 0, el talle aparece <b>agotado</b> en la tienda. Si lo dejás vacío (–), no se lleva la cuenta y podés tocar el talle para marcarlo agotado (tachado) o disponible (verde). Si tiene pares cargados, al tocar el talle verde pasa a 0 y queda agotado de una. El tachito chico al lado de cada color saca solo ese color de la tienda (el grande de arriba saca el modelo entero). Los cambios se ven en la tienda unos segundos después de guardar.</p>
       <input class="in" id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto" style="margin-bottom:12px">
       <div class="lista-prod" id="listaProd"></div>
     </section>

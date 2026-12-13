@@ -31,6 +31,7 @@ function limpiarAjustes(entrada) {
       const precioColor = Math.round(Number(ac.precio));
       if (precioColor > 0 && precioColor <= 10000000) rc.precio = precioColor;
       if (ac.agotado) rc.agotado = true;
+      if (ac.eliminado) rc.eliminado = true;   // color sacado de la tienda desde el editor
       const sin = (Array.isArray(ac.sinTalle) ? ac.sinTalle : []).map(Number).filter(t => p.talles.includes(t));
       if (sin.length) rc.sinTalle = [...new Set(sin)].sort((x, y) => x - y);
       if (Object.keys(rc).length) colores[c.id] = rc;

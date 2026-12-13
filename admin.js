@@ -111,6 +111,7 @@ function limpio(a) {
       const rc = {};
       if (c.precio > 0) rc.precio = Math.round(c.precio);
       if (c.agotado) rc.agotado = true;
+      if (c.eliminado) rc.eliminado = true;
       if (c.sinTalle && c.sinTalle.length) rc.sinTalle = [...c.sinTalle].sort((x, y) => x - y);
       if (Object.keys(rc).length) cols[cid] = rc;
     }
@@ -128,23 +129,27 @@ function ficha(p, cp) {
     <button class="btn btn-borde" data-restaurar>↩ Volver a mostrar en la tienda</button>
   </article>`;
   const precio = a.precio > 0 ? a.precio : p.precio;
+  const fueraColor = c => Boolean(((a.colores || {})[c.id] || {}).eliminado);
+  const coloresSacados = (p.colores || []).filter(fueraColor);
   return `<article class="ficha${a.agotado ? " off" : ""}${cambiado(p.id, cp) ? " cambiada" : ""}" data-id="${p.id}">
     <div class="ficha-h">${imgFicha(p)}<div><b>${esc(p.nombre)}</b><small>${esc(p.cat)}</small></div>
       <button class="sacar" data-eliminar aria-label="Sacar ${esc(p.nombre)} de la tienda" title="Sacar de la tienda">🗑</button></div>
     <label class="fila-precio"><span style="font-weight:600">Precio $</span>
       <input class="in" inputmode="numeric" data-precio value="${precio > 0 ? precio : ""}" placeholder="Consultar" aria-label="Precio de ${esc(p.nombre)}"></label>
     <label class="interruptor">Modelo agotado <input type="checkbox" class="sw" data-agotado${a.agotado ? " checked" : ""}></label>
-    ${(p.colores || []).map(c => { const ac = (a.colores || {})[c.id] || {}; const sin = ac.sinTalle || [];
+    ${(p.colores || []).filter(c => !fueraColor(c)).map(c => { const ac = (a.colores || {})[c.id] || {}; const sin = ac.sinTalle || [];
       const precioColor = ac.precio > 0 ? ac.precio : c.precio > 0 ? c.precio : ""; return `
       <div class="color-box${ac.agotado ? " off" : ""}" data-cid="${esc(c.id)}">
         <label class="interruptor"><span class="color-nom"><i style="--sw:${esc(c.hex)}"></i>${esc(c.nombre)}</span>
-          <span style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px">Color agotado <input type="checkbox" class="sw" data-color-agotado${ac.agotado ? " checked" : ""}></span></label>
+          <span style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px">Color agotado <input type="checkbox" class="sw" data-color-agotado${ac.agotado ? " checked" : ""}>
+          <button type="button" class="sacar-color" data-eliminar-color aria-label="Sacar el color ${esc(c.nombre)} de la tienda" title="Sacar este color">🗑</button></span></label>
         <label class="fila-precio" style="font-size:14px"><span>Precio de este color $</span>
           <input class="in" inputmode="numeric" data-precio-color value="${precioColor}" placeholder="igual al modelo" aria-label="Precio de ${esc(p.nombre)} en ${esc(c.nombre)}" style="padding:8px 10px"></label>
         <div class="chips">${p.talles.map(t => { const n = pares[clavePar(p.id, c.id, t)]; const hay = !sin.includes(t) && !(n != null && n <= 0);
           return `<div class="talle-box"><button class="chip" data-talle="${t}" aria-pressed="${hay}" aria-label="Talle ${t} ${hay ? "disponible" : "agotado"}">${t}</button>
             <input class="pares" inputmode="numeric" data-pares="${t}" value="${n != null ? n : ""}" placeholder="–" aria-label="Pares del talle ${t} en ${esc(c.nombre)}"></div>`; }).join("")}</div>
       </div>`; }).join("")}
+    ${coloresSacados.length ? `<div class="colores-sacados"><span>Colores sacados:</span>${coloresSacados.map(c => `<button type="button" class="btn-mini" data-restaurar-color="${esc(c.id)}">↩ ${esc(c.nombre)}</button>`).join("")}</div>` : ""}
   </article>`;
 }
 function pintarStock() {
@@ -182,6 +187,22 @@ $("#listaProd").addEventListener("click", async e => {
   if (sacar && !confirm(`¿Sacar “${p.nombre}” de la tienda ${MARCA.nombre}?\n\nDeja de verse y nadie lo puede comprar. Lo podés volver a mostrar cuando quieras desde abajo de todo de esta lista.`)) return;
   aj(id).eliminado = sacar || undefined;
   await guardarTodo(sacar ? `✓ “${p.nombre}” ya no se ve en la tienda.` : `✓ “${p.nombre}” se ve de nuevo en la tienda.`);
+});
+// Sacar un color (variante) de la tienda, o volver a mostrarlo. Se guarda en el momento, como el tachito del modelo.
+$("#listaProd").addEventListener("click", async e => {
+  const b = e.target.closest("[data-eliminar-color], [data-restaurar-color]"); if (!b) return;
+  const id = +b.closest(".ficha").dataset.id, p = PRODUCTOS.find(x => x.id === id);
+  if (b.matches("[data-restaurar-color]")) {
+    const c = p.colores.find(x => x.id === b.dataset.restaurarColor);
+    ajColor(id, c.id).eliminado = undefined;
+    return guardarTodo(`✓ “${p.nombre}” en ${c.nombre} se ve de nuevo en la tienda.`);
+  }
+  const c = p.colores.find(x => x.id === b.closest(".color-box").dataset.cid);
+  const quedan = p.colores.filter(x => !(((aj(id).colores || {})[x.id] || {}).eliminado)).length;
+  if (quedan <= 1) return alert(`${c.nombre} es el único color que queda de “${p.nombre}”.\n\nSi querés sacar el modelo entero, usá el tachito grande de arriba.`);
+  if (!confirm(`¿Sacar el color ${c.nombre} de “${p.nombre}”?\n\nEse color deja de verse y nadie lo puede comprar. Los otros colores siguen igual. Lo podés volver a mostrar desde abajo de esta misma ficha.`)) return;
+  ajColor(id, c.id).eliminado = true;
+  await guardarTodo(`✓ Se sacó el color ${c.nombre} de “${p.nombre}”.`);
 });
 $("#listaProd").addEventListener("click", e => {
   const chip = e.target.closest(".chip"); if (!chip) return;

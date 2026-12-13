@@ -170,7 +170,7 @@ function lineasDelPedido(items, productos, { exigirPrecio = true, exigirTalle = 
       if (producto.agotado) throw new Error(`“${producto.nombre}” se agotó. Sacalo del carrito para seguir.`);
       const talle = Number(it.talle);
       if (!producto.talles.includes(talle)) throw new Error(`El talle ${it.talle} de “${producto.nombre}” no está disponible.`);
-      if ((producto.colores || []).length && !color) throw new Error(`Elegí un color para “${producto.nombre}”.`);
+      if ((producto.colores || []).length && !color) throw new Error(it.color ? `“${producto.nombre}” en ese color ya no está disponible. Sacalo del carrito para seguir.` : `Elegí un color para “${producto.nombre}”.`);
       if (color && color.agotado) throw new Error(`“${producto.nombre}” en ${color.nombre} se agotó. Sacalo del carrito para seguir.`);
       if (color && color.sinTalle.includes(talle)) throw new Error(`El talle ${talle} de “${producto.nombre}”${color ? " en " + color.nombre : ""} se agotó. Sacalo del carrito para seguir.`);
       const quedan = color ? aplicarAjustes.paresDe(producto, color.id, talle) : null;
