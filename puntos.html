@@ -2,6 +2,9 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
+<!-- Club pausado (productos.js → clubPausado): manda al inicio de la tienda -->
+<script src="/productos.js"></script>
+<script>if (window.CATALOGO && CATALOGO.clubPausado) location.replace("/");</script>
 <!-- Google Tag Manager (GTM-5HPX48FD): Google Analytics y otras etiquetas de Google se configuran ahí, sin tocar el código -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],

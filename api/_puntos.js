@@ -228,7 +228,7 @@ async function local(accion, b, q) {
 const ESPERA = 180 * 86400;   // segundos que se guardan los puntos de alguien sin cuenta
 async function sumarPorCompraWeb({ numero, telefono, monto }) {
   try {
-    if (!activo() || !db.hayDB() || !numero) return null;
+    if (!activo() || require("../productos.js").clubPausado || !db.hayDB() || !numero) return null;   // pausado: no suma
     const tel = L.normalizarTel(telefono);
     monto = Math.round(Number(monto) || 0);
     if (!tel || monto <= 0) return null;

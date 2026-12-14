@@ -5,6 +5,7 @@ const MARCA = Object.assign({
   simbolos: ["♛", "✦", "♥", "✧", "♛"], colores: ["#E0157F", "#D4A017"], emoji: "👑",
   instagram: "https://www.instagram.com/nacireinacalzados/"
 }, window.MARCA ? { portadaNR: false, club: false } : {}, window.MARCA || {});
+if (CATALOGO.clubPausado) MARCA.club = false;   // club de puntos pausado (productos.js → clubPausado)
 // Productos que esta marca no vende (productos.js → excluirEn)
 { const fuera = new Set(((CATALOGO.excluirEn || {})[MARCA.id] || []).map(Number)); if (fuera.size) CATALOGO.productos = CATALOGO.productos.filter(p => !fuera.has(p.id)); }
 // Tienda (Nací Reina / Todo20): catálogo, página de producto, carrito y checkout por pasos.

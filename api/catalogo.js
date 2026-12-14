@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
   if (req.query && req.query.formato === "sitemap") {
     const loc = u => `  <url><loc>${u.replace(/&/g, "&amp;")}</loc></url>`;
     const W = BASE.replace("://nacireinacalzados.com", "://www.nacireinacalzados.com");   // el sitio final es con www (sin www redirige)
-    const urls = [W, W + "club", ...productos.filter(p => aplicarAjustes.rangoDe(p)).map(p => `${W}?p=${p.id}`)];
+    const urls = [W, ...(CATALOGO.clubPausado ? [] : [W + "club"]), ...productos.filter(p => aplicarAjustes.rangoDe(p)).map(p => `${W}?p=${p.id}`)];
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(loc).join("\n")}\n</urlset>\n`);
