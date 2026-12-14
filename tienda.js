@@ -94,7 +94,7 @@ function seoPagina(p) {
   const fotos = [...new Set(colores.map(c => c.foto).filter(Boolean))].map(f => new URL(f, base).href);
   ld.textContent = JSON.stringify({
     "@context": "https://schema.org", "@type": "Product", name: p.nombre, description: texto, sku: String(p.id),
-    image: fotos.slice(0, 6), brand: { "@type": "Brand", name: "Nací Reina" }, category: "Calzado > " + nombreCat(p.cat),
+    image: fotos.slice(0, 6), brand: { "@type": "Brand", name: "Nací Reina" }, category: "Calzado > " + busquedaCat(p.cat),
     offers: rango ? { "@type": "AggregateOffer", priceCurrency: "ARS", lowPrice: rango.min, highPrice: rango.max || rango.min, offerCount: Math.max(1, colores.length),
       availability: p.agotado ? "https://schema.org/OutOfStock" : "https://schema.org/InStock", url: base + "?p=" + p.id } : undefined
   });
@@ -320,6 +320,10 @@ function tarjeta(p) {
 }
 // Buscador, filtro por talle y orden por precio (como las tiendas grandes): con alguno activo se muestra una sola grilla
 const filtro = { texto: "", talle: 0, orden: "" };
+// Cómo busca la gente en Google cada categoría (autocompletar de Google Argentina, 2026-12-13): va en los títulos
+const BUSQUEDA_CAT = { botas: "Botas texanas y botas de mujer", borcegos: "Borcegos de mujer", chavitos: "Botinetas chelsea",
+  zapatos: "Zapatos", zapatillas: "Zapatillas urbanas", sandalias: "Sandalias de mujer", suecos: "Zuecos de mujer" };
+const busquedaCat = id => BUSQUEDA_CAT[id] || nombreCat(id);
 const sinAcentos = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 function filtrados() {
   const palabras = sinAcentos(filtro.texto).split(/\s+/).filter(Boolean).map(w => w.length > 3 ? w.replace(/(as|os|es|a|o|s)$/, "") : w);
@@ -329,7 +333,7 @@ function filtrados() {
     .filter(p => catActual === "todo" || p.cat === catActual)
     .filter(p => !filtro.talle || (p.talles.includes(filtro.talle) && talleDisponible(p, null, filtro.talle)))
     .filter(p => { if (!palabras.length) return true;
-      const donde = sinAcentos([p.nombre, p.desc, nombreCat(p.cat), ...(p.colores || []).filter(c => !c.agotado).map(c => c.nombre)].join(" "));
+      const donde = sinAcentos([p.nombre, p.desc, nombreCat(p.cat), busquedaCat(p.cat), ...(p.colores || []).filter(c => !c.agotado).map(c => c.nombre)].join(" "));
       return palabras.every(w => donde.includes(w)); })
     .sort((a, b) => a.agotado - b.agotado || (filtro.orden === "menor" ? precio(a) - precio(b) : filtro.orden === "mayor" ? (precio(b) === Infinity ? -1 : precio(b)) - (precio(a) === Infinity ? -1 : precio(a)) : orden(a) - orden(b)));
 }
@@ -422,7 +426,7 @@ function mostrarProducto(id, colorPedido) {
   if (sel.id !== id) medir("ViewContent", { content_ids: [String(id)], content_name: p.nombre, content_type: "product", value: (rangoDe(p) || {}).min || 0 });
   const pedido = (p.colores || []).some(c => c.id === colorPedido) ? colorPedido : null;
   if (sel.id !== id) Object.assign(sel, { id, color: pedido || (p.colores && p.colores.length === 1 ? p.colores[0].id : null), talle: null, foto: null });
-  document.title = `${p.nombre} | ${MARCA.nombreLargo} · ${nombreCat(p.cat)} en Ramos Mejía y envíos a todo el país`;
+  document.title = `${p.nombre} | ${busquedaCat(p.cat)} en Ramos Mejía | ${MARCA.nombreLargo}`;
   seoPagina(p);
   $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="#cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
   $("#pCat").textContent = nombreCat(p.cat);
@@ -876,9 +880,9 @@ function ruta() {
   $("#flotante").hidden = !WHATSAPP || vista === "checkout";
   if (vista === "producto") { const [pid, col] = h.slice(2).split("/"); mostrarProducto(+pid, col); window.scrollTo(0, 0); return; }
   if (vista === "checkout") { mostrarCheckout(); window.scrollTo(0, 0); return; }
-  document.title = MARCA.nombreLargo + " | Botas texanas, borcegos, zapatillas, sandalias y suecos en Ramos Mejía";
+  document.title = MARCA.nombreLargo + " | Zapatería en Ramos Mejía: botas texanas, borcegos, zapatillas, sandalias y zuecos";
   seoPagina(null);
-  if (h.startsWith("cat/")) { catActual = h.slice(4); document.title = `${nombreCat(catActual)} | ${MARCA.nombreLargo} · Ramos Mejía y envíos a todo el país`; pintarCatalogo(); $("#catalogo").scrollIntoView(); return; }
+  if (h.startsWith("cat/")) { catActual = h.slice(4); document.title = `${busquedaCat(catActual)} en Ramos Mejía | ${MARCA.nombreLargo} · Envíos a todo el país`; pintarCatalogo(); $("#catalogo").scrollIntoView(); return; }
   pintarCatalogo();
   const destino = h && document.getElementById(h);
   if (destino && destino.tagName === "DETAILS") destino.open = true;

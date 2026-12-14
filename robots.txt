@@ -1,5 +1,10 @@
+# Todos los buscadores y asistentes de IA pueden leer la tienda.
+# Solo quedan afuera el editor, el panel del club y las funciones internas (menos las que la página necesita para mostrarse).
 User-agent: *
 Allow: /
+Allow: /api/config
+Allow: /api/stock
+Allow: /api/opiniones
 Disallow: /admin.html
 Disallow: /club/local
 Disallow: /puntos-local.html
