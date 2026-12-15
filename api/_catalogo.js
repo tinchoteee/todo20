@@ -83,6 +83,7 @@ async function aplicarStockInicial() {
 // Después se puede cambiar desde el editor y las ventas descuentan como siempre.
 const STOCK_FIJO = [
   { id: "2026-12-13-jean", pares: { "111|jean|35": 0, "111|jean|36": 1, "111|jean|37": 1, "111|jean|38": 1, "111|jean|39": 1, "111|jean|40": 1 } },
+  { id: "2026-12-15-grecia-suela", pares: { "116|suela|35": 0, "116|suela|36": 1, "116|suela|37": 0, "116|suela|38": 1, "116|suela|39": 0, "116|suela|40": 0 } },
 ];
 async function aplicarStockFijo() {
   if (!db.hayDB()) return;
