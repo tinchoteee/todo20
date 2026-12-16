@@ -7,6 +7,8 @@ const $ = s => document.querySelector(s);
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
 const PRODUCTOS = CATALOGO.productos.filter(p => !p.oculto);
+// Nombre que se ve en la tienda: el cambiado desde el editor o el de productos.js
+const nombreDe = p => { const n = (ajustes.productos[p.id] || {}).nombre; return typeof n === "string" && n.trim() ? n.trim() : p.nombre; };
 const fotoDe = p => p.foto || ((p.colores || []).find(c => c.foto) || {}).foto || "img/isotipo.svg";
 // Miniatura liviana (fotos/mini/*.webp, 160 px) en vez de la foto grande de 1400 px; si falta, usa la grande
 const fotoChica = p => { const f = fotoDe(p); return /^fotos\/[^/]+\.(jpe?g|png|webp)$/i.test(f) ? f.replace(/^fotos\/(.+)\.\w+$/, "fotos/mini/$1.webp") : f; };
@@ -103,6 +105,7 @@ function limpio(a) {
   for (const [id, p] of Object.entries((a && a.productos) || {})) {
     if (!p) continue;
     const r = {};
+    if (typeof p.nombre === "string" && p.nombre.trim()) r.nombre = p.nombre.trim();
     if (p.precio > 0) r.precio = Math.round(p.precio);
     if (p.agotado) r.agotado = true;
     if (p.eliminado) r.eliminado = true;
@@ -125,17 +128,20 @@ function ficha(p, cp) {
   const a = ajustes.productos[p.id] || {};
   // Sacado de la tienda: ficha chiquita con el botón para volver a mostrarlo
   if (a.eliminado) return `<article class="ficha eliminada" data-id="${p.id}">
-    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(p.nombre)}</b><small>No se ve en la tienda</small></div></div>
+    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(nombreDe(p))}</b><small>No se ve en la tienda</small></div></div>
     <button class="btn btn-borde" data-restaurar>↩ Volver a mostrar en la tienda</button>
   </article>`;
   const precio = a.precio > 0 ? a.precio : p.precio;
   const fueraColor = c => Boolean(((a.colores || {})[c.id] || {}).eliminado);
   const coloresSacados = (p.colores || []).filter(fueraColor);
   return `<article class="ficha${a.agotado ? " off" : ""}${cambiado(p.id, cp) ? " cambiada" : ""}" data-id="${p.id}">
-    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(p.nombre)}</b><small>${esc(p.cat)}</small></div>
-      <button class="sacar" data-eliminar aria-label="Sacar ${esc(p.nombre)} de la tienda" title="Sacar de la tienda">🗑</button></div>
+    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(nombreDe(p))}</b><small>${esc(p.cat)}</small></div>
+      <button class="sacar" data-eliminar aria-label="Sacar ${esc(nombreDe(p))} de la tienda" title="Sacar de la tienda">🗑</button></div>
+    <label class="fila-nombre"><span style="font-weight:600">Nombre</span>
+      <input class="in" data-nombre value="${esc(nombreDe(p))}" maxlength="120" aria-label="Nombre de ${esc(nombreDe(p))}">
+      ${a.nombre ? `<small class="nombre-orig">Antes: ${esc(p.nombre)} · <button type="button" class="btn-mini" data-nombre-orig>↩ Volver al nombre de antes</button></small>` : ""}</label>
     <label class="fila-precio"><span style="font-weight:600">Precio $</span>
-      <input class="in" inputmode="numeric" data-precio value="${precio > 0 ? precio : ""}" placeholder="Consultar" aria-label="Precio de ${esc(p.nombre)}"></label>
+      <input class="in" inputmode="numeric" data-precio value="${precio > 0 ? precio : ""}" placeholder="Consultar" aria-label="Precio de ${esc(nombreDe(p))}"></label>
     <label class="interruptor">Modelo agotado <input type="checkbox" class="sw" data-agotado${a.agotado ? " checked" : ""}></label>
     ${(p.colores || []).filter(c => !fueraColor(c)).map(c => { const ac = (a.colores || {})[c.id] || {}; const sin = ac.sinTalle || [];
       const precioColor = ac.precio > 0 ? ac.precio : c.precio > 0 ? c.precio : ""; return `
@@ -144,7 +150,7 @@ function ficha(p, cp) {
           <span style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px">Color agotado <input type="checkbox" class="sw" data-color-agotado${ac.agotado ? " checked" : ""}>
           <button type="button" class="sacar-color" data-eliminar-color aria-label="Sacar el color ${esc(c.nombre)} de la tienda" title="Sacar este color">🗑</button></span></label>
         <label class="fila-precio" style="font-size:14px"><span>Precio de este color $</span>
-          <input class="in" inputmode="numeric" data-precio-color value="${precioColor}" placeholder="igual al modelo" aria-label="Precio de ${esc(p.nombre)} en ${esc(c.nombre)}" style="padding:8px 10px"></label>
+          <input class="in" inputmode="numeric" data-precio-color value="${precioColor}" placeholder="igual al modelo" aria-label="Precio de ${esc(nombreDe(p))} en ${esc(c.nombre)}" style="padding:8px 10px"></label>
         <div class="chips">${p.talles.map(t => { const n = pares[clavePar(p.id, c.id, t)]; const hay = !sin.includes(t) && !(n != null && n <= 0);
           return `<div class="talle-box"><button class="chip" data-talle="${t}" aria-pressed="${hay}" aria-label="Talle ${t} ${hay ? "disponible" : "agotado"}">${t}</button>
             <input class="pares" inputmode="numeric" data-pares="${t}" value="${n != null ? n : ""}" placeholder="–" aria-label="Pares del talle ${t} en ${esc(c.nombre)}"></div>`; }).join("")}</div>
@@ -155,7 +161,7 @@ function ficha(p, cp) {
 function pintarStock() {
   const cp = idsParesCambiados();
   const q = $("#buscar").value.trim().toLowerCase();
-  const lista = PRODUCTOS.filter(p => !q || p.nombre.toLowerCase().includes(q) || p.cat.includes(q));
+  const lista = PRODUCTOS.filter(p => !q || nombreDe(p).toLowerCase().includes(q) || p.nombre.toLowerCase().includes(q) || p.cat.includes(q));
   const fuera = p => Boolean((ajustes.productos[p.id] || {}).eliminado);
   const sacados = lista.filter(fuera);
   const f = p => ficha(p, cp);
@@ -184,9 +190,9 @@ $("#listaProd").addEventListener("click", async e => {
   const b = e.target.closest("[data-eliminar], [data-restaurar]"); if (!b) return;
   const id = +b.closest(".ficha").dataset.id, p = PRODUCTOS.find(x => x.id === id);
   const sacar = b.matches("[data-eliminar]");
-  if (sacar && !confirm(`¿Sacar “${p.nombre}” de la tienda ${MARCA.nombre}?\n\nDeja de verse y nadie lo puede comprar. Lo podés volver a mostrar cuando quieras desde abajo de todo de esta lista.`)) return;
+  if (sacar && !confirm(`¿Sacar “${nombreDe(p)}” de la tienda ${MARCA.nombre}?\n\nDeja de verse y nadie lo puede comprar. Lo podés volver a mostrar cuando quieras desde abajo de todo de esta lista.`)) return;
   aj(id).eliminado = sacar || undefined;
-  await guardarTodo(sacar ? `✓ “${p.nombre}” ya no se ve en la tienda.` : `✓ “${p.nombre}” se ve de nuevo en la tienda.`);
+  await guardarTodo(sacar ? `✓ “${nombreDe(p)}” ya no se ve en la tienda.` : `✓ “${nombreDe(p)}” se ve de nuevo en la tienda.`);
 });
 // Sacar un color (variante) de la tienda, o volver a mostrarlo. Se guarda en el momento, como el tachito del modelo.
 $("#listaProd").addEventListener("click", async e => {
@@ -195,14 +201,22 @@ $("#listaProd").addEventListener("click", async e => {
   if (b.matches("[data-restaurar-color]")) {
     const c = p.colores.find(x => x.id === b.dataset.restaurarColor);
     ajColor(id, c.id).eliminado = undefined;
-    return guardarTodo(`✓ “${p.nombre}” en ${c.nombre} se ve de nuevo en la tienda.`);
+    return guardarTodo(`✓ “${nombreDe(p)}” en ${c.nombre} se ve de nuevo en la tienda.`);
   }
   const c = p.colores.find(x => x.id === b.closest(".color-box").dataset.cid);
   const quedan = p.colores.filter(x => !(((aj(id).colores || {})[x.id] || {}).eliminado)).length;
-  if (quedan <= 1) return alert(`${c.nombre} es el único color que queda de “${p.nombre}”.\n\nSi querés sacar el modelo entero, usá el tachito grande de arriba.`);
-  if (!confirm(`¿Sacar el color ${c.nombre} de “${p.nombre}”?\n\nEse color deja de verse y nadie lo puede comprar. Los otros colores siguen igual. Lo podés volver a mostrar desde abajo de esta misma ficha.`)) return;
+  if (quedan <= 1) return alert(`${c.nombre} es el único color que queda de “${nombreDe(p)}”.\n\nSi querés sacar el modelo entero, usá el tachito grande de arriba.`);
+  if (!confirm(`¿Sacar el color ${c.nombre} de “${nombreDe(p)}”?\n\nEse color deja de verse y nadie lo puede comprar. Los otros colores siguen igual. Lo podés volver a mostrar desde abajo de esta misma ficha.`)) return;
   ajColor(id, c.id).eliminado = true;
-  await guardarTodo(`✓ Se sacó el color ${c.nombre} de “${p.nombre}”.`);
+  await guardarTodo(`✓ Se sacó el color ${c.nombre} de “${nombreDe(p)}”.`);
+});
+// Volver al nombre de antes (el de productos.js)
+$("#listaProd").addEventListener("click", e => {
+  const b = e.target.closest("[data-nombre-orig]"); if (!b) return;
+  e.preventDefault();
+  const id = +b.closest(".ficha").dataset.id;
+  aj(id).nombre = undefined;
+  repintarFicha(id);
 });
 $("#listaProd").addEventListener("click", e => {
   const chip = e.target.closest(".chip"); if (!chip) return;
@@ -240,7 +254,11 @@ $("#listaProd").addEventListener("change", e => {
   if (e.target.matches("[data-pares]")) return;
   const f = e.target.closest(".ficha"); if (!f) return;
   const id = +f.dataset.id;
-  if (e.target.matches("[data-agotado]")) aj(id).agotado = e.target.checked;
+  if (e.target.matches("[data-nombre]")) {
+    const v = e.target.value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+    const base = PRODUCTOS.find(p => p.id === id).nombre;
+    aj(id).nombre = v && v !== base ? v : undefined;   // vacío = vuelve al nombre de siempre
+  } else if (e.target.matches("[data-agotado]")) aj(id).agotado = e.target.checked;
   else if (e.target.matches("[data-color-agotado]")) ajColor(id, e.target.closest(".color-box").dataset.cid).agotado = e.target.checked;
   else if (e.target.matches("[data-precio]")) {
     const v = parseInt(e.target.value.replace(/\D/g, ""), 10) || 0;

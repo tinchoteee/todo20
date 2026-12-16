@@ -2,7 +2,7 @@
 // Lo usan la página y el servidor, así los dos ven exactamente lo mismo.
 //
 // Forma de los ajustes guardados:
-// { productos: { "7": { precio: 32000, agotado: false, eliminado: false,
+// { productos: { "7": { nombre: "Nombre nuevo", precio: 32000, agotado: false, eliminado: false,
 //                       colores: { "verde": { precio: 34000, agotado: false, eliminado: false, sinTalle: [35, 44] } } } },
 //   pares: { "7|verde|38": 3 } }   ← pares que hay de cada talle (se descuentan solos con cada venta).
 //                                   Un talle sin número no lleva la cuenta; con 0 queda agotado.
@@ -22,6 +22,8 @@
       && !((p.colores || []).length && (p.colores || []).every(c => c.oculto || colorFuera(aj[p.id], c)))).map(original => {
       const a = aj[original.id] || {};
       const p = { ...original, colores: (original.colores || []).filter(c => !c.oculto && !colorFuera(a, c)).map(c => ({ ...c })) };
+      // Nombre cambiado desde el editor (pisa al de productos.js)
+      if (typeof a.nombre === "string" && a.nombre.trim()) p.nombre = a.nombre.trim();
       if (a.precio > 0) p.precio = a.precio;
       p.agotado = Boolean(a.agotado);
       for (const c of p.colores) {

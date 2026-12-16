@@ -20,6 +20,9 @@ function limpiarAjustes(entrada) {
   for (const p of CATALOGO.productos) {
     const a = ent[p.id]; if (!a) continue;
     const r = {};
+    // Nombre cambiado desde el editor: texto simple, hasta 120 letras, solo si es distinto al de productos.js
+    const nombre = typeof a.nombre === "string" ? a.nombre.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    if (nombre && nombre !== p.nombre) r.nombre = nombre;
     const precio = Math.round(Number(a.precio));
     if (precio > 0 && precio <= 10000000) r.precio = precio;
     if (a.agotado) r.agotado = true;
