@@ -1,0 +1,40 @@
+# Cambia el fondo de una foto cuando el editor de la tienda toca "✨ Cambiar solo el fondo".
+# Lo dispara api/_fondo.js (repository_dispatch "fondo"). Tarda 1–2 minutos. Gratis: el repo es público.
+name: Cambiar fondo de foto
+on:
+  repository_dispatch:
+    types: [fondo]
+permissions:
+  contents: read
+jobs:
+  fondo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/fondo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/fondo/requirements.txt
+      - name: Modelos de IA (guardados entre corridas)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.u2net
+            ~/.cache/clipseg
+          key: modelos-fondo-v1
+      - run: pip install -r .github/fondo/requirements.txt
+      - name: Bajar CLIPSeg (encuentra el calzado en la foto)
+        run: |
+          mkdir -p ~/.cache/clipseg
+          [ -s ~/.cache/clipseg/model_quantized.onnx ] || curl -sSfL -o ~/.cache/clipseg/model_quantized.onnx https://huggingface.co/Xenova/clipseg-rd64-refined/resolve/main/onnx/model_quantized.onnx
+      - name: Cambiar el fondo y devolver la foto
+        env:
+          FONDO_URL: ${{ github.event.client_payload.url }}
+          FONDO_JOB: ${{ github.event.client_payload.job }}
+          FONDO_TICKET: ${{ github.event.client_payload.ticket }}
+          FONDO_PRUEBA: ${{ github.event.client_payload.prueba }}
+        run: python .github/fondo/correr.py

@@ -82,6 +82,18 @@ La tienda le avisa a Meta cuando alguien: entra, mira un producto, agrega al car
 
 ---
 
+## Paso 8 · Botón "✨ Cambiar solo el fondo" del editor (una sola vez)
+Para que el editor pueda poner el fondo rosado de estudio a las fotos (también desde el celular), la IA corre en GitHub (gratis). Vercel necesita un permiso para pedírselo:
+1. Entrá a **github.com** con tu cuenta → tocá tu foto (arriba a la derecha) → **Settings** → abajo de todo **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. **Token name**: `Fondo de fotos`. **Expiration**: lo más largo que deje (anotá la fecha: ese día hay que hacer uno nuevo).
+3. **Repository access**: **Only select repositories** → elegí **todo20**.
+4. **Permissions** → **Repository permissions** → **Contents**: **Read and write**. Nada más.
+5. **Generate token** y copiá el código que aparece (empieza con `github_pat_`). No se lo pases a nadie ni lo pegues en un chat.
+6. En **Vercel** → proyecto de Nací Reina → **Settings → Environment Variables** → nueva variable **`GITHUB_TOKEN_FONDO`**, pegá el código y **Save**.
+7. **Deployments** → el de arriba de todo → **⋯** → **Redeploy** (para que tome la variable).
+
+Listo: en el editor, al cambiar una foto o cargar un producto, tocá **✨ Cambiar solo el fondo**. Tarda 1 o 2 minutos. Si falta este paso, el editor lo avisa.
+
 ## Dónde se pegan las claves en Vercel
 
 Proyecto → **Settings → Environment Variables**. Después de agregarlas: **Deployments → ⋯ → Redeploy**.

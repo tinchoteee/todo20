@@ -4,6 +4,7 @@ const { leerAjustes } = require("./_catalogo.js");
 module.exports = async function handler(req, res) {
   const q = req.query || {};
   if (q.op === "salud") return require("./_salud.js")(req, res);   // /api/salud (ver vercel.json)
+  if (q.op === "fondo") return require("./_fondo.js").handler(req, res);   // GitHub Actions: foto para cambiarle el fondo
   if (q.op === "foto") return foto(String(q.k || ""), res);        // /f/<código>.jpg (ver vercel.json)
   // Se guarda 15 segundos en la red de Vercel: los cambios del editor se ven casi al instante
   res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");

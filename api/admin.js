@@ -6,6 +6,8 @@
 //   POST { accion: "foto", imagen }                   → guarda una foto (JPG en base64) y devuelve { foto: "f/<código>.jpg" }
 //   POST { accion: "nuevo-producto", producto, pares } → agrega un producto nuevo (queda en la base de datos, clave "extra")
 //   POST { accion: "nuevo-color", id, color, pares }   → agrega un color nuevo a un producto que ya está
+//   POST { accion: "fondo-pedir", imagen }              → manda la foto a la IA que cambia el fondo → { job } (ver _fondo.js)
+//   POST { accion: "fondo-estado", job }                → { estado: "esperando" | "listo" | "error", imagen?, error? }
 const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const db = require("./_db.js");
@@ -195,6 +197,11 @@ module.exports = async function handler(req, res) {
       olvidarCache();
       return res.status(200).json({ ok: true, ajustes, pares: await db.leerPares() });
     }
+    if (body.accion === "fondo-pedir") {
+      const sitio = "https://" + String(req.headers["x-forwarded-host"] || req.headers.host || "").replace(/[^a-z0-9.:-]/gi, "");
+      return res.status(200).json({ job: await require("./_fondo.js").pedir(body.imagen, sitio) });
+    }
+    if (body.accion === "fondo-estado") return res.status(200).json(await require("./_fondo.js").estado(body.job));
     if (body.accion === "foto") return res.status(200).json({ foto: await guardarFoto(body.imagen) });
     if (body.accion === "nuevo-producto") {
       const producto = await nuevoProducto(body);
