@@ -176,6 +176,10 @@ module.exports = async function handler(req, res) {
           whatsapp: {
             ycloud: Boolean(process.env.YCLOUD_API_KEY && process.env.YCLOUD_WEBHOOK_SECRET),
             numero: Boolean(String(process.env.WHATSAPP_AVISOS_NUMERO || "").replace(/\D/g, "")),
+            ia: Boolean(process.env.ANTHROPIC_API_KEY) && process.env.WHATSAPP_BOT !== "no",
+            sinClaveIA: !process.env.ANTHROPIC_API_KEY,
+            ycloudNumero: Boolean(String(process.env.YCLOUD_NUMERO || "").replace(/\D/g, "")),
+            mismoNumero: Boolean(process.env.YCLOUD_NUMERO) && String(process.env.YCLOUD_NUMERO).replace(/\D/g, "") === String(process.env.WHATSAPP_AVISOS_NUMERO || "").replace(/\D/g, ""),
             evento: await db.leer(M.pre + "wa:estado:evento"),
             reenvio: await db.leer(M.pre + "wa:estado:reenvio"),
             error: await db.leer(M.pre + "wa:estado:error")
@@ -203,6 +207,32 @@ module.exports = async function handler(req, res) {
     if (body.accion === "nuevo-color") {
       const color = await nuevoColor(body);
       return res.status(200).json({ ok: true, color, ajustes: await leerAjustes() });
+    }
+    // ---- Pestaña WhatsApp: lo que sabe el asistente, lo que aprendió de tus respuestas y la prueba ----
+    if (String(body.accion || "").startsWith("wa-")) {
+      const wa = require("./whatsapp.js").editor;
+      if (body.accion === "wa-datos") {
+        return res.status(200).json({ saber: await wa.leerSaber(), ejemplos: await wa.leerEjemplos(), ia: wa.iaActiva(), sinClaveIA: !process.env.ANTHROPIC_API_KEY,
+          maxSaber: wa.MAX_SABER, maxEjemplos: wa.MAX_EJEMPLOS, enLaIA: wa.EJEMPLOS_EN_LA_IA });
+      }
+      if (body.accion === "wa-saber") { await wa.guardarSaber(body.texto); return res.status(200).json({ ok: true }); }
+      if (body.accion === "wa-ejemplos") {
+        const lista = Array.isArray(body.ejemplos) ? body.ejemplos.slice(-wa.MAX_EJEMPLOS) : [];
+        const n = await wa.agregarEjemplos(lista.map(e => ({ p: e && e.p, r: e && e.r, f: e && typeof e.f === "string" ? e.f.slice(0, 30) : undefined })), "chat");
+        return res.status(200).json({ ok: true, sumados: n, ejemplos: await wa.leerEjemplos() });
+      }
+      if (body.accion === "wa-borrar") { await wa.borrarEjemplo(body.indice); return res.status(200).json({ ok: true, ejemplos: await wa.leerEjemplos() }); }
+      if (body.accion === "wa-probar") {
+        if (!process.env.ANTHROPIC_API_KEY) return res.status(400).json({ error: "Falta ANTHROPIC_API_KEY en Vercel: sin esa clave el asistente no puede pensar las respuestas." });
+        const mensajes = (Array.isArray(body.mensajes) ? body.mensajes : []).slice(-20)
+          .map(m => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 2000) }))
+          .filter(m => m.content);
+        while (mensajes.length && mensajes[0].role !== "user") mensajes.shift();
+        if (!mensajes.length || mensajes[mensajes.length - 1].role !== "user") return res.status(400).json({ error: "Escribí un mensaje para probar." });
+        const r = await wa.contestar(mensajes);
+        return res.status(200).json({ texto: r.texto, derivar: r.derivar });
+      }
+      return res.status(400).json({ error: "Acción desconocida." });
     }
     if (body.accion === "estado") {
       if (!ESTADOS.includes(body.estado)) return res.status(400).json({ error: "Estado desconocido." });
