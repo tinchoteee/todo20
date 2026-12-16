@@ -310,8 +310,9 @@ function avisar(texto) {
 // Las fotos se achican en la compu/celu antes de subirlas: cuadradas de 1400 × 1400, como las de la tienda.
 //   "recortar": llena el cuadrado (se recortan los bordes que sobran)
 //   "entera": entra entera y lo que falta se completa con el fondo rosado de estudio
+//   "ia": la IA recorta el calzado y lo pone sobre el fondo de estudio (fondo-ia.js, corre en el navegador)
 const FONDO_ESTUDIO = "#F0EAEC";
-async function prepararFoto(archivo, modo) {
+async function prepararFoto(archivo, modo, progreso = () => {}) {
   let img;
   try { img = await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
   catch (e) {
@@ -320,6 +321,11 @@ async function prepararFoto(archivo, modo) {
   }
   const L = 1400, cv = document.createElement("canvas"); cv.width = cv.height = L;
   const g = cv.getContext("2d"), w = img.width, h = img.height;
+  if (modo === "ia") {
+    const ia = await import("./fondo-ia.js?v=1");
+    g.drawImage(await ia.cambiarFondo(img, progreso, L), 0, 0);
+    return cv.toDataURL("image/jpeg", 0.88);
+  }
   g.fillStyle = FONDO_ESTUDIO; g.fillRect(0, 0, L, L);
   const k = modo === "entera" ? Math.min(L / w, L / h) * 0.94 : Math.max(L / w, L / h);
   g.imageSmoothingQuality = "high";
@@ -341,6 +347,25 @@ const SECCIONES = [["botas", "Botas"], ["borcegos", "Borcegos"], ["chavitos", "C
 const precioWeb = local => Math.round(local * 1.1 / 100) * 100;   // regla del local: en la web, 10% más
 const numero = v => parseInt(String(v || "").replace(/\D/g, ""), 10) || 0;
 
+// Arma la vista previa de un color con el modo elegido. La de IA se guarda para no repetirla al ir y volver.
+async function actualizarVista(c) {
+  if (c.modo === "ia" && c.vistaIA) { c.vista = c.vistaIA; return; }
+  const f = form, ok = $("#dlgOk"), i = f.colores.indexOf(c);
+  const estado = txt => { const e = document.querySelector(`#dlg .f-foto[data-k="${i}"] .f-ia-estado`); if (e) e.textContent = txt; };
+  f.ocupado = true; ok.disabled = true;
+  dlg.querySelectorAll(`.f-foto[data-k="${i}"] input`).forEach(x => { x.disabled = true; });
+  if (c.modo === "ia") estado("Preparando la IA…");
+  try {
+    let aviso;
+    c.vista = await prepararFoto(c.archivo, c.modo, txt => {
+      estado(txt); clearTimeout(aviso);
+      if (/recortando/.test(txt)) aviso = setTimeout(() => estado(txt + " En compus sin placa de video puede tardar unos minutos: no cierres esta ventana."), 8000);
+    });
+    clearTimeout(aviso);
+    if (c.modo === "ia") c.vistaIA = c.vista;
+  } finally { f.ocupado = false; ok.disabled = false; }
+}
+
 // Estado del formulario abierto
 let form = null;   // { modo: "producto" | "color" | "foto", id, cid, colores: [{ nombre, hex, archivo, modo, vista, pares: {} }], ... }
 const dlg = $("#dlg");
@@ -360,14 +385,16 @@ function bloqueColor(c, i, talles, conQuitar) {
   </fieldset>`;
 }
 function bloqueFoto(c) {
-  return `<div class="f-foto">
+  const i = form.colores.indexOf(c);
+  return `<div class="f-foto" data-k="${i}">
     <div class="f-vista">${c.vista ? `<img src="${c.vista}" alt="Así se va a ver">` : `<span>Sin foto</span>`}</div>
     <div class="f-foto-acc">
       <label class="btn btn-borde f-elegir">📷 ${c.vista ? "Elegir otra foto" : "Elegir foto"}<input type="file" accept="image/*" data-archivo hidden></label>
       ${c.vista ? `<div class="f-modos" role="radiogroup" aria-label="Cómo acomodar la foto">
         <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="recortar"${c.modo === "recortar" ? " checked" : ""}> Llenar el cuadrado</label>
-        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="entera"${c.modo === "entera" ? " checked" : ""}> Que entre entera</label></div>
-        <small class="ayuda">Así se va a ver en la tienda. Si se corta el calzado, elegí “Que entre entera”.</small>` : `<small class="ayuda">Sacala con buena luz y el calzado en el centro. Mejor sobre un fondo liso.</small>`}
+        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="entera"${c.modo === "entera" ? " checked" : ""}> Que entre entera</label>
+        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="ia"${c.modo === "ia" ? " checked" : ""}> ✨ Cambiar el fondo con IA (fondo rosado de estudio)</label></div>
+        <small class="ayuda f-ia-estado" aria-live="polite">${c.modo === "ia" ? "Revisá que la IA no se haya comido ninguna parte del calzado (la suela, el taco, una tira). Si pasó, elegí otra opción o sacá otra foto." : "Así se va a ver en la tienda. Si se corta el calzado, elegí “Que entre entera”."}</small>` : `<small class="ayuda">Sacala con buena luz y el calzado en el centro. Mejor sobre un fondo liso.</small>`}
     </div></div>`;
 }
 function pintarForm() {
@@ -439,12 +466,17 @@ dlg.addEventListener("change", async e => {
     return pintarForm();
   }
   if (t.matches("[data-archivo]") && t.files[0]) {
-    c.archivo = t.files[0];
-    try { c.vista = await prepararFoto(c.archivo, c.modo); $("#fError").textContent = ""; }
+    c.archivo = t.files[0]; c.vistaIA = "";
+    try { await actualizarVista(c); $("#fError").textContent = ""; }
     catch (err) { c.archivo = null; c.vista = ""; pintarForm(); $("#fError").textContent = err.message; return; }
     return pintarForm();
   }
-  if (t.matches("[data-modo]")) { c.modo = t.dataset.modo; c.vista = await prepararFoto(c.archivo, c.modo); return pintarForm(); }
+  if (t.matches("[data-modo]")) {
+    const antes = c.modo; c.modo = t.dataset.modo;
+    try { await actualizarVista(c); }
+    catch (err) { c.modo = antes; pintarForm(); $("#fError").textContent = err.message; return; }
+    return pintarForm();
+  }
 });
 dlg.addEventListener("click", e => {
   if (!form) return;
