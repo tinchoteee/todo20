@@ -26,6 +26,7 @@
   .ficha.cambiada{box-shadow:0 0 0 2px var(--rosa)}
   /* Fluidez: el navegador no dibuja las fichas que están fuera de la pantalla */
   .lista-prod>.ficha{content-visibility:auto;contain-intrinsic-size:auto 420px}
+  .lista-prod{grid-template-columns:minmax(0,1fr)} .ficha,.ficha>*{min-width:0}
   .ficha-h{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center}
   .ficha-h img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--gris)}
   .ficha-h b{display:block;line-height:1.25}
@@ -117,8 +118,11 @@
   .f-elegir{width:auto;justify-self:start;cursor:pointer}
   .f-modos{display:grid;gap:6px;font-size:14px}
   .f-modos label{display:flex;gap:8px;align-items:center}
+  .f-celu{background:#fff6f9;border:1px solid #f3c6d6;border-radius:12px;padding:10px 12px;font-size:14px}
+  .f-pasos{margin:6px 0 6px 18px;padding:0;display:grid;gap:4px}
   .f-color .chip{display:grid;place-items:center}
-  @media (max-width:520px){.f-foto{grid-template-columns:110px 1fr}}
+  .f-foto-acc{min-width:0} .dlg-cuerpo{overflow-x:hidden}
+  @media (max-width:520px){.f-foto{grid-template-columns:1fr}.f-vista{max-width:220px}.f-elegir{white-space:normal}}
 </style>
 </head>
 <body>

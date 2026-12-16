@@ -122,8 +122,28 @@ function fondoEstudio(L) {
   return cv;
 }
 
+// ¿Celular o tablet? Ahí la IA no entra en la memoria del navegador (la página se cierra sola),
+// así que no se corre: en el iPhone se usa el recorte del propio teléfono (mantener apretado el calzado en Fotos → Copiar).
+export function esCelular() {
+  const ua = navigator.userAgent || "";
+  if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+  if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return true;
+  return /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;   // iPad que se hace pasar por Mac
+}
+
+// ¿La foto ya viene recortada (con fondo transparente, como la que copia el iPhone)?
+export function tieneTransparencia(img) {
+  const T = 200, cv = new OffscreenCanvas(T, T), g = cv.getContext("2d");
+  g.drawImage(img, 0, 0, T, T);
+  const d = g.getImageData(0, 0, T, T).data;
+  let transp = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 128) transp++;
+  return transp > T * T * 0.03;
+}
+
 // img: ImageBitmap o <img>. Devuelve un canvas de L × L con el calzado sobre el fondo de estudio.
 export async function cambiarFondo(img, progreso = () => {}, L = 1400) {
+  if (esCelular()) throw new Error(EN_CELU);
   const W = img.width, H = img.height;
   let m;
   try { m = await mascara(img, progreso); }
@@ -142,14 +162,26 @@ export async function cambiarFondo(img, progreso = () => {}, L = 1400) {
   rg.globalCompositeOperation = "destination-in";
   rg.imageSmoothingQuality = "high";
   rg.drawImage(mc, 0, 0, W, H);
-  // Recuadro del calzado (en la máscara de 1024) y si toca los bordes
-  let x0 = TAM, y0 = TAM, x1 = -1, y1 = -1;
-  for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) if (m[y * TAM + x] > 200) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) throw new Error("La IA no encontró el calzado en esta foto. Probá con otra, con el calzado más grande y en el centro.");
-  const toca = { t: y0 < 3, b: y1 > TAM - 4, l: x0 < 3, r: x1 > TAM - 4 };
-  const sx = W / TAM, sy = H / TAM;
-  const bx = Math.floor(x0 * sx), by = Math.floor(y0 * sy), bw = Math.ceil((x1 + 1) * sx) - bx, bh = Math.ceil((y1 + 1) * sy) - by;
-  // Tamaño y lugar en el cuadrado (como fotos-fondo.py)
+  return ponerEnEstudio(rec, L);
+}
+export const EN_CELU = "En el celular la IA no entra en la memoria. Usá el recorte del iPhone (pasos de abajo): queda igual de bien y no toca el calzado.";
+
+// Calzado ya recortado (fondo transparente) → sobre el fondo de estudio, centrado y con sombrita (como fotos-fondo.py).
+// No se toca el calzado: solo se achica/agranda entero.
+export function ponerEnEstudio(rec, L = 1400) {
+  const W = rec.width, H = rec.height;
+  // Recuadro del calzado (mirando una copia chica) y si toca los bordes
+  const T = 1024, k0 = Math.min(1, T / Math.max(W, H)), cw = Math.max(1, Math.round(W * k0)), ch = Math.max(1, Math.round(H * k0));
+  const chico = new OffscreenCanvas(cw, ch), cg = chico.getContext("2d");
+  cg.drawImage(rec, 0, 0, cw, ch);
+  const a = cg.getImageData(0, 0, cw, ch).data;
+  let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (a[(y * cw + x) * 4 + 3] > 200) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) throw new Error("No encontré el calzado en esta foto. Probá con otra, con el calzado más grande y en el centro.");
+  const toca = { t: y0 < 3, b: y1 > ch - 4, l: x0 < 3, r: x1 > cw - 4 };
+  const bx = Math.max(0, Math.floor(x0 / k0)), by = Math.max(0, Math.floor(y0 / k0));
+  const bw = Math.min(W, Math.ceil((x1 + 1) / k0)) - bx, bh = Math.min(H, Math.ceil((y1 + 1) / k0)) - by;
+  // Tamaño y lugar en el cuadrado
   const marg = toca.t || toca.b || toca.l || toca.r ? 0.9 : 0.81;
   let k = Math.min(L * marg / bw, L * marg / bh);
   if (toca.t && toca.b) k = Math.min(L * 0.95 / bw, L / bh);
@@ -162,7 +194,10 @@ export async function cambiarFondo(img, progreso = () => {}, L = 1400) {
   const sombra = new OffscreenCanvas(L, L), sg = sombra.getContext("2d");
   sg.drawImage(rec, bx, by, bw, bh, x + 10, y + 18, w, h);
   sg.globalCompositeOperation = "source-in"; sg.fillStyle = "rgb(120,90,100)"; sg.fillRect(0, 0, L, L);
-  g.save(); g.globalAlpha = 0.28; g.filter = "blur(26px)"; g.drawImage(sombra, 0, 0); g.restore();
+  // desenfoque achicando y agrandando (anda en todos los navegadores, también Safari del iPhone)
+  const S = 24, chica = new OffscreenCanvas(Math.ceil(L / S), Math.ceil(L / S)), chg = chica.getContext("2d");
+  chg.imageSmoothingQuality = "high"; chg.drawImage(sombra, 0, 0, chica.width, chica.height);
+  g.save(); g.globalAlpha = 0.28; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(chica, 0, 0, L, L); g.restore();
   g.imageSmoothingQuality = "high";
   g.drawImage(rec, bx, by, bw, bh, x, y, w, h);
   return out;

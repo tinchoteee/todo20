@@ -312,18 +312,23 @@ function avisar(texto) {
 //   "entera": entra entera y lo que falta se completa con el fondo rosado de estudio
 //   "ia": la IA recorta el calzado y lo pone sobre el fondo de estudio (fondo-ia.js, corre en el navegador)
 const FONDO_ESTUDIO = "#F0EAEC";
-async function prepararFoto(archivo, modo, progreso = () => {}) {
-  let img;
-  try { img = await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
+async function abrirImagen(archivo) {
+  try { return await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
   catch (e) {
-    try { img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); }); }
+    try { return await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); }); }
     catch (e2) { throw new Error("Esa foto no se pudo abrir. Probá con una foto JPG o PNG (las de iPhone en formato HEIC a veces no abren: mandátela por WhatsApp a la compu y probá de nuevo)."); }
   }
+}
+const moduloFondo = () => import("./fondo-ia.js?v=2");
+async function prepararFoto(archivo, modo, progreso = () => {}) {
+  const img = await abrirImagen(archivo);
   const L = 1400, cv = document.createElement("canvas"); cv.width = cv.height = L;
   const g = cv.getContext("2d"), w = img.width, h = img.height;
   if (modo === "ia") {
-    const ia = await import("./fondo-ia.js?v=1");
-    g.drawImage(await ia.cambiarFondo(img, progreso, L), 0, 0);
+    const ia = await moduloFondo();
+    // Ya viene recortada (iPhone: mantener apretado el calzado → Copiar): solo se pone sobre el fondo de estudio
+    const lista = ia.tieneTransparencia(img) ? ia.ponerEnEstudio(img, L) : await ia.cambiarFondo(img, progreso, L);
+    g.drawImage(lista, 0, 0);
     return cv.toDataURL("image/jpeg", 0.88);
   }
   g.fillStyle = FONDO_ESTUDIO; g.fillRect(0, 0, L, L);
@@ -350,6 +355,7 @@ const numero = v => parseInt(String(v || "").replace(/\D/g, ""), 10) || 0;
 // Arma la vista previa de un color con el modo elegido. La de IA se guarda para no repetirla al ir y volver.
 async function actualizarVista(c) {
   if (c.modo === "ia" && c.vistaIA) { c.vista = c.vistaIA; return; }
+  if (c.modo === "ia" && !c.recortada && ES_CELU) { c.pasosCelu = true; return; }   // en el celu no se corre la IA: se muestran los pasos
   const f = form, ok = $("#dlgOk"), i = f.colores.indexOf(c);
   const estado = txt => { const e = document.querySelector(`#dlg .f-foto[data-k="${i}"] .f-ia-estado`); if (e) e.textContent = txt; };
   f.ocupado = true; ok.disabled = true;
@@ -365,6 +371,41 @@ async function actualizarVista(c) {
     if (c.modo === "ia") c.vistaIA = c.vista;
   } finally { f.ocupado = false; ok.disabled = false; }
 }
+
+// ¿Celular o tablet? (ahí la IA no entra en memoria: se usa el recorte del propio teléfono)
+const ES_CELU = (navigator.userAgentData && navigator.userAgentData.mobile) || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+// Foto elegida o pegada. Si ya viene recortada (fondo transparente), va directo al fondo de estudio.
+async function usarArchivo(c, archivo) {
+  c.archivo = archivo; c.vistaIA = ""; c.pasosCelu = false; c.recortada = false;
+  try {
+    const ia = await moduloFondo();
+    c.recortada = ia.tieneTransparencia(await abrirImagen(archivo));
+    if (c.recortada) c.modo = "ia";
+    else if (c.modo === "ia" && ES_CELU) c.modo = "recortar";
+    await actualizarVista(c); $("#fError").textContent = "";
+  } catch (err) { c.archivo = null; c.vista = ""; pintarForm(); $("#fError").textContent = err.message; return; }
+  pintarForm();
+}
+// Pegar el calzado que se copió en Fotos del iPhone (o cualquier imagen copiada)
+async function pegarImagen(c) {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw 0;
+    for (const item of await navigator.clipboard.read()) {
+      const tipo = item.types.find(x => x.startsWith("image/"));
+      if (tipo) { const b = await item.getType(tipo); return usarArchivo(c, new File([b], "pegada.png", { type: tipo })); }
+    }
+    $("#fError").textContent = "No hay ninguna foto copiada. En Fotos, mantené apretado el calzado hasta que brille el borde y tocá “Copiar”.";
+  } catch (e) { $("#fError").textContent = "No pude leer lo copiado. Probá de nuevo y, si aparece el botoncito “Pegar”, tocalo."; }
+}
+document.addEventListener("paste", e => {
+  if (!form || !dlg.open) return;
+  const f = [...(e.clipboardData && e.clipboardData.files || [])].find(x => x.type.startsWith("image/"));
+  if (!f) return;
+  e.preventDefault();
+  const k = document.activeElement && document.activeElement.closest(".f-foto");
+  usarArchivo(form.colores[k ? +k.dataset.k : 0] || form.colores[0], f);
+});
 
 // Estado del formulario abierto
 let form = null;   // { modo: "producto" | "color" | "foto", id, cid, colores: [{ nombre, hex, archivo, modo, vista, pares: {} }], ... }
@@ -384,17 +425,28 @@ function bloqueColor(c, i, talles, conQuitar) {
         <input class="pares" inputmode="numeric" data-par="${t}" value="${esc(c.pares[t] ?? "")}" placeholder="–" aria-label="Pares del talle ${t}"></label>`).join("")}</div></div>
   </fieldset>`;
 }
+const PASOS_IPHONE = `<ol class="f-pasos">
+    <li>Abrí la foto en la app <b>Fotos</b>.</li>
+    <li>Mantené apretado el dedo sobre el calzado hasta que su borde brille.</li>
+    <li>Tocá <b>“Copiar”</b>.</li>
+    <li>Volvé acá y tocá <b>“📋 Pegar el calzado copiado”</b>.</li></ol>
+    <small class="ayuda">El iPhone separa el calzado del fondo sin tocarlo, y acá lo pongo sobre el fondo rosado de estudio.</small>`;
 function bloqueFoto(c) {
-  const i = form.colores.indexOf(c);
+  const i = form.colores.indexOf(c), n = `modo${i}`;
+  const ayudaIA = c.recortada ? "Listo: solo se cambió el fondo. Revisá que el calzado esté entero (la suela, el taco, las tiras)."
+    : "Revisá que la IA no se haya comido ninguna parte del calzado (la suela, el taco, una tira). Si pasó, elegí otra opción o sacá otra foto.";
   return `<div class="f-foto" data-k="${i}">
     <div class="f-vista">${c.vista ? `<img src="${c.vista}" alt="Así se va a ver">` : `<span>Sin foto</span>`}</div>
     <div class="f-foto-acc">
       <label class="btn btn-borde f-elegir">📷 ${c.vista ? "Elegir otra foto" : "Elegir foto"}<input type="file" accept="image/*" data-archivo hidden></label>
+      <button type="button" class="btn btn-borde f-elegir" data-pegar>📋 Pegar el calzado copiado</button>
       ${c.vista ? `<div class="f-modos" role="radiogroup" aria-label="Cómo acomodar la foto">
-        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="recortar"${c.modo === "recortar" ? " checked" : ""}> Llenar el cuadrado</label>
-        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="entera"${c.modo === "entera" ? " checked" : ""}> Que entre entera</label>
-        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="ia"${c.modo === "ia" ? " checked" : ""}> ✨ Cambiar el fondo con IA (fondo rosado de estudio)</label></div>
-        <small class="ayuda f-ia-estado" aria-live="polite">${c.modo === "ia" ? "Revisá que la IA no se haya comido ninguna parte del calzado (la suela, el taco, una tira). Si pasó, elegí otra opción o sacá otra foto." : "Así se va a ver en la tienda. Si se corta el calzado, elegí “Que entre entera”."}</small>` : `<small class="ayuda">Sacala con buena luz y el calzado en el centro. Mejor sobre un fondo liso.</small>`}
+        <label><input type="radio" name="${n}" data-modo="recortar"${c.modo === "recortar" ? " checked" : ""}> Llenar el cuadrado</label>
+        <label><input type="radio" name="${n}" data-modo="entera"${c.modo === "entera" ? " checked" : ""}> Que entre entera</label>
+        <label><input type="radio" name="${n}" data-modo="ia"${c.modo === "ia" ? " checked" : ""}> ✨ Cambiar solo el fondo (fondo rosado de estudio)</label></div>
+        ${c.pasosCelu ? `<div class="f-celu"><b>Para cambiar el fondo desde el celular:</b>${PASOS_IPHONE}</div>`
+          : `<small class="ayuda f-ia-estado" aria-live="polite">${c.modo === "ia" ? ayudaIA : "Así se va a ver en la tienda. Si se corta el calzado, elegí “Que entre entera”."}</small>`}`
+        : `<small class="ayuda">Sacala con buena luz y el calzado en el centro. ${ES_CELU ? "Para que quede con el fondo rosado de estudio: en Fotos mantené apretado el calzado, tocá “Copiar” y acá tocá “📋 Pegar el calzado copiado”." : "Mejor sobre un fondo liso."}</small>`}
     </div></div>`;
 }
 function pintarForm() {
@@ -465,14 +517,9 @@ dlg.addEventListener("change", async e => {
     for (const col of form.colores) for (const x of tallesForm()) if (!(x in col.pares)) col.pares[x] = "1";
     return pintarForm();
   }
-  if (t.matches("[data-archivo]") && t.files[0]) {
-    c.archivo = t.files[0]; c.vistaIA = "";
-    try { await actualizarVista(c); $("#fError").textContent = ""; }
-    catch (err) { c.archivo = null; c.vista = ""; pintarForm(); $("#fError").textContent = err.message; return; }
-    return pintarForm();
-  }
+  if (t.matches("[data-archivo]") && t.files[0]) return usarArchivo(c, t.files[0]);
   if (t.matches("[data-modo]")) {
-    const antes = c.modo; c.modo = t.dataset.modo;
+    const antes = c.modo; c.modo = t.dataset.modo; c.pasosCelu = false;
     try { await actualizarVista(c); }
     catch (err) { c.modo = antes; pintarForm(); $("#fError").textContent = err.message; return; }
     return pintarForm();
@@ -480,6 +527,8 @@ dlg.addEventListener("change", async e => {
 });
 dlg.addEventListener("click", e => {
   if (!form) return;
+  const pg = e.target.closest("[data-pegar]");
+  if (pg) { const k = pg.closest(".f-foto"); return pegarImagen(form.colores[k ? +k.dataset.k : 0]); }
   if (e.target.closest("[data-mas-color]")) { form.colores.push(nuevoColorForm(tallesForm())); pintarForm(); dlg.querySelector(".f-color:last-of-type").scrollIntoView({ behavior: "smooth" }); return; }
   const q = e.target.closest("[data-quitar-color]");
   if (q) { form.colores.splice(+q.closest(".f-color").dataset.i, 1); pintarForm(); }
