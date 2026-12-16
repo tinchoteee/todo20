@@ -139,16 +139,21 @@ El código está en `api/whatsapp.js`. No hace nada hasta que estén cargadas la
 2. En YCloud → Developers → **API Keys**: crear una clave → en Vercel: `YCLOUD_API_KEY`.
 3. En YCloud → Developers → **Webhooks**: agregar `https://nacireinacalzados.com/api/whatsapp` con los eventos `whatsapp.inbound_message.received` y `whatsapp.smb.message.echoes` → copiar el secreto (`whsec_…`) → en Vercel: `YCLOUD_WEBHOOK_SECRET`.
 4. **IA**: crear la cuenta en https://console.anthropic.com, cargar saldo y crear una clave → en Vercel: `ANTHROPIC_API_KEY`.
-5. En Vercel: `WHATSAPP_AVISOS_NUMERO` = el celular que recibe los avisos, con 549 adelante (ej. `5491123456789`).
+5. En Vercel: `YCLOUD_NUMERO` = el número que atiende el asistente (el del local, `5491169490396`) y `WHATSAPP_AVISOS_NUMERO` = **otro** celular tuyo que recibe los avisos, con 549 adelante (ej. `5491123456789`). Tienen que ser distintos: si son el mismo, los avisos no llegan (te llegan solo por email).
 6. Redeploy (o cualquier push a `main`) para que tome las variables.
 
 Opcional:
 - `WHATSAPP_PLANTILLA_AVISO`: WhatsApp solo deja mandarle un mensaje libre al dueño si él le escribió al número del local en las últimas 24 hs. Para que el aviso llegue siempre, crear en YCloud una plantilla de tipo *Utilidad*, idioma *Español (ARG)*, con el texto `Un cliente necesita que lo atiendas. Cliente: {{1}}. Motivo: {{2}}. Resumen: {{3}}` y poner acá su nombre. Sin plantilla, el aviso llega igual por email (`AVISOS_EMAIL`).
 - `WHATSAPP_BOT` = `no`: apaga el asistente (la IA). El reenvío de mensajes sigue andando.
 - **Reenvío de cada mensaje**: cada mensaje que un cliente le manda al número del local te llega a `WHATSAPP_AVISOS_NUMERO` ("📩 Nuevo mensaje en Nací Reina", con el texto y el link al chat). Anda aunque la IA esté apagada o sin `ANTHROPIC_API_KEY` (alcanza con YCloud). `WHATSAPP_REENVIAR` = `no` lo apaga. Fuera de las 24 hs usa la misma plantilla `WHATSAPP_PLANTILLA_AVISO` (Motivo: "Te escribió").
-- `asistente.extra` en `productos.js`: texto libre con información extra para la IA (horarios, etc.).
+- `asistente.extra` en `productos.js`: texto libre con información extra para la IA (mejor usar el editor, ver abajo).
 
-Cómo se comporta: contesta solo mensajes de texto; con audios, fotos, reclamos, pedidos ya hechos o dudas le avisa al dueño y se calla 12 horas en ese chat. Si el dueño contesta desde el celular, también se calla 12 horas en ese chat.
+**Editor → pestaña WhatsApp**:
+- **Probá el asistente**: le escribís como si fueras un cliente y ves qué contestaría (no manda nada a nadie).
+- **Lo que sabe del local**: texto libre (horarios, cómo trabajás, qué no tiene que decir). Se guarda en la base de datos y la IA lo lee en cada respuesta.
+- **Aprende de tus respuestas**: cada vez que contestás desde el celular, guarda lo que preguntó el cliente y lo que respondiste. También se pueden subir chats exportados de WhatsApp (Exportar chat → Sin archivos; .zip o .txt). Usa las 80 más nuevas para copiar tu forma de contestar. Nunca guarda teléfonos, emails ni líneas con alias/CBU.
+
+Cómo se comporta: contesta mensajes de texto y fotos (la IA mira la foto: si es un calzado busca el parecido en el catálogo, si es un comprobante te avisa). Manda el link de la web, de la sección o del producto, y el Instagram. Con audios, reclamos, pedidos ya hechos o dudas le avisa al dueño y se calla 12 horas en ese chat. Si el dueño contesta desde el celular, también se calla 12 horas en ese chat.
 
 ## Recordatorio de carrito abandonado
 

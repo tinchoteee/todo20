@@ -86,6 +86,20 @@
   .estado-pill.envio-creado,.estado-pill.despachado,.estado-pill.listo-para-retirar{background:#E1EEFF;color:#1C4E9A}
   .estado-pill.entregado{background:#EAF6EF;color:var(--ok)}
   .estado-pill.cancelado{background:#FDE3E3;color:var(--error)}
+  .wa-caja{background:var(--blanco);border-radius:14px;padding:16px;margin-bottom:12px;display:grid;gap:10px}
+  .wa-caja h3{margin:0;font-size:18px}
+  .wa-chat{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;background:#efeae2;border-radius:12px;padding:12px;min-height:80px}
+  .wa-burb{max-width:85%;padding:8px 11px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
+  .wa-burb.yo{align-self:flex-end;background:#d9fdd3}
+  .wa-burb.ia{align-self:flex-start;background:#fff}
+  .wa-burb.nota{align-self:center;background:#fff3c4;font-size:13px}
+  .wa-escribir{display:flex;gap:8px}.wa-escribir .in{flex:1;min-width:0}.wa-escribir .btn{width:auto}
+  .wa-saber{width:100%;font:inherit;resize:vertical;min-height:160px}
+  .wa-fila{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.wa-fila .btn{width:auto}
+  .wa-subir{width:auto;justify-self:start;cursor:pointer}
+  .wa-ej{border-top:1px solid var(--borde);padding:8px 0;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px}
+  .wa-ej p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.wa-ej small{color:var(--tinta-2)}
+  .wa-ej button{border:0;background:none;font-size:18px;cursor:pointer;align-self:start}
   .check{background:var(--blanco);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
   .check .ic{font-size:20px;line-height:1.2}
   .check p{margin:2px 0 0;color:var(--tinta-2);font-size:14px}
@@ -152,6 +166,7 @@
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="stock" aria-selected="true">Stock y precios</button>
       <button class="tab" role="tab" data-tab="pedidos" aria-selected="false">Pedidos</button>
+      <button class="tab" role="tab" data-tab="whatsapp" aria-selected="false">WhatsApp</button>
       <button class="tab" role="tab" data-tab="estado" aria-selected="false">Estado</button>
     </div>
 
@@ -165,6 +180,36 @@
     <section id="tab-pedidos" hidden>
       <div id="resumenEnvios"></div>
       <div id="listaPedidos" style="display:grid;gap:12px;padding-bottom:40px"></div>
+    </section>
+
+    <section id="tab-whatsapp" hidden>
+      <div class="wa-caja" id="waEstado"></div>
+
+      <div class="wa-caja">
+        <h3>💬 Probá el asistente</h3>
+        <p class="ayuda">Escribile como si fueras un cliente. Contesta igual que en WhatsApp, con el stock y los precios de hoy (no le manda nada a nadie).</p>
+        <div class="wa-chat" id="waChat"></div>
+        <form class="wa-escribir" id="waForm">
+          <input class="in" id="waTexto" placeholder="Ej: hola, qué talles tienen de las botas texanas?" autocomplete="off" aria-label="Mensaje de prueba">
+          <button class="btn btn-rosa" type="submit">Enviar</button>
+        </form>
+        <button class="link" id="waReiniciar" type="button">Empezar otra charla</button>
+      </div>
+
+      <div class="wa-caja">
+        <h3>🧠 Lo que sabe del local</h3>
+        <p class="ayuda">Ya sabe solo el catálogo con precios, colores, talles y stock, los envíos, los pagos, las promos, la web y el Instagram. Acá escribí lo que no está en la página: horarios, cómo trabajás, respuestas que das siempre, cosas que NO tiene que decir. Escribilo como se lo contarías a una empleada nueva.</p>
+        <textarea class="in wa-saber" id="waSaber" rows="9" placeholder="Ej:&#10;Horario del local: lunes a viernes de 16 a 19:30, sábados de 9:30 a 20, domingos de 9:30 a 13:30.&#10;No hacemos reservas sin seña.&#10;Las hormas son normales: que pidan su talle de siempre."></textarea>
+        <div class="wa-fila"><small id="waSaberCuenta" class="ayuda"></small><button class="btn btn-rosa" id="waGuardarSaber" type="button">Guardar</button></div>
+      </div>
+
+      <div class="wa-caja">
+        <h3>📚 Aprende de tus respuestas</h3>
+        <p class="ayuda">Cada vez que contestás vos desde el celular, el asistente guarda lo que te preguntaron y lo que respondiste, y copia tu forma de contestar. También podés subir chats viejos: en WhatsApp abrí un chat con un cliente → tocá el nombre (o los tres puntitos) → <b>Exportar chat</b> → <b>Sin archivos</b>, y subí acá el archivo (.zip o .txt). Podés subir varios juntos. Nunca guarda teléfonos, emails ni líneas con alias o CBU.</p>
+        <label class="btn btn-borde wa-subir">📎 Subir chats exportados<input type="file" id="waArchivos" accept=".txt,.zip,text/plain,application/zip" multiple hidden></label>
+        <div id="waImport"></div>
+        <div id="waEjemplos"></div>
+      </div>
     </section>
 
     <section id="tab-estado" hidden>

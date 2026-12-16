@@ -74,7 +74,8 @@ async function cargar() {
 // ---------- Pestañas ----------
 function mostrarTab(t) {
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
-  ["stock", "pedidos", "estado"].forEach(x => { $("#tab-" + x).hidden = x !== t; });
+  ["stock", "pedidos", "whatsapp", "estado"].forEach(x => { $("#tab-" + x).hidden = x !== t; });
+  if (t === "whatsapp") cargarWhatsapp();
   $("#barraGuardar").hidden = t !== "stock" || !hayCambios();
 }
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) mostrarTab(b.dataset.tab); });
@@ -650,6 +651,7 @@ $("#listaPedidos").addEventListener("change", async e => {
 function estadoWhatsapp(w) {
   const cuando = x => x && x.fecha ? new Date(x.fecha).toLocaleString("es-AR") : "";
   const tit = "WhatsApp · te reenvía los mensajes de clientes";
+  if (w.mismoNumero) return [false, tit, "", "WHATSAPP_AVISOS_NUMERO es el mismo número que atiende el asistente (YCLOUD_NUMERO): así los avisos no te pueden llegar. Poné en WHATSAPP_AVISOS_NUMERO otro celular tuyo (o borralo y te llegan solo por email)."];
   if (!w.ycloud) return [false, tit, "", "Falta conectar YCloud: cargá YCLOUD_API_KEY y YCLOUD_WEBHOOK_SECRET en Vercel (pasos en CONFIGURACION.md, sección Asistente de WhatsApp)."];
   if (!w.numero) return [false, tit, "", "Falta WHATSAPP_AVISOS_NUMERO en Vercel (tu celular con 549 adelante)."];
   if (!w.evento) return [false, tit, "", "Las claves están, pero todavía no llegó ningún mensaje desde YCloud. Revisá en YCloud → Developers → Webhooks que esté la dirección https://nacireinacalzados.com/api/whatsapp con el evento whatsapp.inbound_message.received, y que el número esté conectado."];
@@ -673,6 +675,147 @@ function pintarEstado(cfg) {
   $("#listaEstado").innerHTML = items.map(([ok, tit, si, no]) => `<div class="check"><span class="ic">${ok ? "✅" : "⚠️"}</span><div><b>${tit}</b><p>${ok ? si : no}</p></div></div>`).join("")
     + `<p class="ayuda">Los pasos para configurar cada cosa están en el archivo CONFIGURACION.md.</p>`;
 }
+
+// ---------- WhatsApp: el asistente ----------
+let wa = null;            // { saber, ejemplos, ia, ... } (se carga al abrir la pestaña)
+let waCharla = [];        // charla de prueba: [{ role, content }]
+async function cargarWhatsapp(forzar) {
+  if (wa && !forzar) return;
+  try { wa = await api("POST", { accion: "wa-datos" }); }
+  catch (err) { $("#waEstado").innerHTML = `<p class="aviso-error">⚠️ ${esc(err.message)}</p>`; return; }
+  $("#waSaber").value = wa.saber || "";
+  contarSaber(); pintarWaEstado(); pintarEjemplos(); pintarCharla();
+}
+function pintarWaEstado() {
+  $("#waEstado").innerHTML = wa.ia
+    ? `<div class="check"><span class="ic">✅</span><div><b>El asistente está prendido</b><p>Contesta solo los mensajes que llegan al WhatsApp del local. Cuando contestás vos desde el celular, se calla 12 horas en ese chat.</p></div></div>`
+    : `<div class="check"><span class="ic">⚠️</span><div><b>El asistente está apagado</b><p>${wa.sinClaveIA ? "Falta cargar ANTHROPIC_API_KEY en Vercel (pasos en CONFIGURACION.md, sección Asistente de WhatsApp). Igual podés ir cargando lo que sabe y sus ejemplos." : "Está apagado con WHATSAPP_BOT = no en Vercel. Borrá esa variable para prenderlo."}</p></div></div>`;
+}
+function contarSaber() { $("#waSaberCuenta").textContent = `${$("#waSaber").value.length} / ${(wa && wa.maxSaber) || 8000} letras`; }
+$("#waSaber").addEventListener("input", contarSaber);
+$("#waGuardarSaber").addEventListener("click", async () => {
+  try { await api("POST", { accion: "wa-saber", texto: $("#waSaber").value }); wa.saber = $("#waSaber").value; avisar("✓ Guardado: el asistente ya lo sabe"); }
+  catch (err) { alert(err.message); }
+});
+
+// Charla de prueba
+function pintarCharla(pensando) {
+  const caja = $("#waChat");
+  caja.innerHTML = (waCharla.length ? "" : `<div class="wa-burb nota">Escribí abajo como si fueras un cliente.</div>`)
+    + waCharla.map(m => `<div class="wa-burb ${m.role === "user" ? "yo" : m.role === "nota" ? "nota" : "ia"}">${esc(m.content)}</div>`).join("")
+    + (pensando ? `<div class="wa-burb ia">escribiendo…</div>` : "");
+  caja.scrollTop = caja.scrollHeight;
+}
+$("#waForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const texto = $("#waTexto").value.trim(); if (!texto) return;
+  $("#waTexto").value = "";
+  waCharla.push({ role: "user", content: texto }); pintarCharla(true);
+  try {
+    const d = await api("POST", { accion: "wa-probar", mensajes: waCharla.filter(m => m.role !== "nota") });
+    if (d.texto) waCharla.push({ role: "assistant", content: d.texto });
+    if (d.derivar) waCharla.push({ role: "nota", content: `🔔 Acá te avisaría a vos: ${d.derivar.motivo}${d.derivar.resumen ? " · " + d.derivar.resumen : ""}. En un chat real se calla 12 horas para que contestes vos.` });
+  } catch (err) { waCharla.push({ role: "nota", content: "⚠️ " + err.message }); }
+  pintarCharla();
+});
+$("#waReiniciar").addEventListener("click", () => { waCharla = []; pintarCharla(); });
+
+// Ejemplos aprendidos
+function pintarEjemplos() {
+  const lista = wa.ejemplos || [];
+  $("#waEjemplos").innerHTML = !lista.length
+    ? `<p class="ayuda">Todavía no aprendió ninguna respuesta tuya.</p>`
+    : `<div class="wa-fila"><b>${lista.length} ${lista.length === 1 ? "respuesta guardada" : "respuestas guardadas"}</b>${lista.length > wa.enLaIA ? `<small class="ayuda">usa las ${wa.enLaIA} más nuevas</small>` : ""}<button class="btn-mini" data-borrar="todos" type="button">Borrar todas</button></div>`
+      + lista.map((e, i) => `<div class="wa-ej"><div><small>${e.o === "celu" ? "Contestaste desde el celular" : "De un chat subido"}${e.f ? " · " + esc(new Date(e.f).toLocaleDateString("es-AR")) : ""}</small><p><b>Cliente:</b> ${esc(e.p)}</p><p><b>Vos:</b> ${esc(e.r)}</p></div><button data-borrar="${i}" type="button" title="Borrar esta respuesta" aria-label="Borrar esta respuesta">🗑</button></div>`).join("");
+}
+$("#waEjemplos").addEventListener("click", async e => {
+  const b = e.target.closest("[data-borrar]"); if (!b) return;
+  if (b.dataset.borrar === "todos" && !confirm("¿Borrar todas las respuestas que aprendió? No se puede deshacer.")) return;
+  try { const d = await api("POST", { accion: "wa-borrar", indice: b.dataset.borrar }); wa.ejemplos = d.ejemplos; pintarEjemplos(); }
+  catch (err) { alert(err.message); }
+});
+
+// Chats exportados de WhatsApp (.txt, o .zip con _chat.txt adentro)
+async function textoDeArchivo(f) {
+  if (!/\.zip$/i.test(f.name) && !/zip/.test(f.type)) return [await f.text()];
+  const buf = new Uint8Array(await f.arrayBuffer()), v = new DataView(buf.buffer);
+  let fin = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) if (v.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error(`${f.name} no parece un .zip de WhatsApp`);
+  const total = v.getUint16(fin + 10, true); let pos = v.getUint32(fin + 16, true);
+  const textos = [];
+  for (let n = 0; n < total; n++) {
+    if (v.getUint32(pos, true) !== 0x02014b50) break;
+    const metodo = v.getUint16(pos + 10, true), tam = v.getUint32(pos + 20, true);
+    const largoNom = v.getUint16(pos + 28, true), largoExtra = v.getUint16(pos + 30, true), largoCom = v.getUint16(pos + 32, true);
+    const local = v.getUint32(pos + 42, true);
+    const nombre = new TextDecoder().decode(buf.subarray(pos + 46, pos + 46 + largoNom));
+    pos += 46 + largoNom + largoExtra + largoCom;
+    if (!/\.txt$/i.test(nombre)) continue;
+    const ini = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    const datos = buf.subarray(ini, ini + tam);
+    if (metodo === 0) textos.push(new TextDecoder().decode(datos));
+    else if (metodo === 8) textos.push(await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+  }
+  if (!textos.length) throw new Error(`${f.name}: no encontré el chat adentro`);
+  return textos;
+}
+// Líneas tipo "16/12/26, 10:15 - Nombre: texto" (Android) o "[16/12/26, 10:15:30] Nombre: texto" (iPhone)
+const LINEA_WA = /^[‎‏\s]*\[?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?([^:]{1,60}?):\s(.*)$/i;
+const SIN_TEXTO = /(omitid[oa]|media omitted|<adjunto|<attached|se eliminó este mensaje|this message was deleted|mensaje eliminado|editaste este mensaje|^null$|\.(jpg|jpeg|png|webp|opus|mp4|pdf|vcf)\b.*(adjunto|attached))/i;
+function leerChat(texto) {
+  const msjs = [];
+  for (const crudo of texto.replace(/\r/g, "").split("\n")) {
+    const m = crudo.match(LINEA_WA);
+    if (m) {
+      const anio = m[3].length === 2 ? "20" + m[3] : m[3];
+      msjs.push({ quien: m[6].replace(/[‎‏‪‬~]/g, "").trim(), t: m[7].replace(/[‎‏]/g, ""), f: `${anio}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` });
+    } else if (msjs.length && crudo.trim()) msjs[msjs.length - 1].t += "\n" + crudo;
+  }
+  return msjs.filter(x => x.t.trim() && !SIN_TEXTO.test(x.t.trim()));
+}
+function armarEjemplos(chats, yo) {
+  const out = [];
+  for (const msjs of chats) {
+    let pregunta = [], respuesta = [], fecha = "";
+    const cerrar = () => { if (pregunta.length && respuesta.length) out.push({ p: pregunta.join("\n"), r: respuesta.join("\n"), f: fecha }); pregunta = []; respuesta = []; };
+    for (const m of msjs) {
+      if (m.quien === yo) { if (pregunta.length) { respuesta.push(m.t); fecha = m.f; } }
+      else { if (respuesta.length) cerrar(); pregunta.push(m.t); }
+    }
+    cerrar();
+  }
+  return out.filter(e => e.r.length >= 3);
+}
+let waChats = [];
+$("#waArchivos").addEventListener("change", async e => {
+  const archivos = [...e.target.files]; e.target.value = "";
+  if (!archivos.length) return;
+  waChats = []; const errores = [];
+  for (const f of archivos) {
+    try { for (const t of await textoDeArchivo(f)) { const c = leerChat(t); if (c.length) waChats.push(c); } }
+    catch (err) { errores.push(err.message); }
+  }
+  if (!waChats.length) { $("#waImport").innerHTML = `<p class="aviso-error">⚠️ No encontré mensajes en ${archivos.length === 1 ? "ese archivo" : "esos archivos"}. ${esc(errores.join(" · "))} Exportá el chat desde WhatsApp con "Sin archivos".</p>`; return; }
+  // Quién sos vos: el nombre que aparece en más chats (con un solo chat hay que elegirlo)
+  const enChats = {}, cuantos = {};
+  waChats.forEach(c => { new Set(c.map(m => m.quien)).forEach(n => { enChats[n] = (enChats[n] || 0) + 1; }); c.forEach(m => { cuantos[m.quien] = (cuantos[m.quien] || 0) + 1; }); });
+  const nombres = Object.keys(enChats).sort((a, b) => enChats[b] - enChats[a] || cuantos[b] - cuantos[a]);
+  $("#waImport").innerHTML = `<div class="wa-fila" style="justify-content:flex-start">
+      <span>Leí ${waChats.length} ${waChats.length === 1 ? "chat" : "chats"}${errores.length ? ` (${errores.length} con error)` : ""}. ¿Cuál sos vos (el local)?</span>
+      <select class="in" id="waYo" style="width:auto">${nombres.map(n => `<option>${esc(n)}</option>`).join("")}</select>
+      <button class="btn btn-rosa" id="waSumar" type="button"></button></div>`;
+  const contar = () => { const n = armarEjemplos(waChats, $("#waYo").value).length; $("#waSumar").textContent = n ? `Sumar ${n} ${n === 1 ? "respuesta" : "respuestas"}` : "No hay respuestas tuyas"; $("#waSumar").disabled = !n; };
+  $("#waYo").addEventListener("change", contar); contar();
+  $("#waSumar").addEventListener("click", async () => {
+    const lista = armarEjemplos(waChats, $("#waYo").value).sort((a, b) => a.f < b.f ? -1 : 1);   // las más nuevas quedan primero
+    try {
+      const d = await api("POST", { accion: "wa-ejemplos", ejemplos: lista.slice(-((wa && wa.maxEjemplos) || 300)) });
+      wa.ejemplos = d.ejemplos; pintarEjemplos(); $("#waImport").innerHTML = ""; waChats = [];
+      avisar(`✓ Aprendió ${d.sumados} ${d.sumados === 1 ? "respuesta" : "respuestas"}`);
+    } catch (err) { alert(err.message); }
+  });
+});
 
 // Si ya había entrado en esta pestaña, entra directo
 if (permiso) cargar().catch(() => salir());
