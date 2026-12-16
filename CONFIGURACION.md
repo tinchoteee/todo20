@@ -137,7 +137,7 @@ El código está en `api/whatsapp.js`. No hace nada hasta que estén cargadas la
 
 1. **YCloud** (conecta el número; plan Free, sin abono): crear la cuenta en https://www.ycloud.com → WhatsApp → conectar el número con la opción **"WhatsApp Business App" (coexistencia)**: se escanea un código desde el WhatsApp Business del celular, que sigue andando igual. Hay que abrir la app al menos una vez cada 13 días.
 2. En YCloud → Developers → **API Keys**: crear una clave → en Vercel: `YCLOUD_API_KEY`.
-3. En YCloud → Developers → **Webhooks**: agregar `https://nacireinacalzados.com/api/whatsapp` con los eventos `whatsapp.inbound_message.received` y `whatsapp.smb.message.echoes` → copiar el secreto (`whsec_…`) → en Vercel: `YCLOUD_WEBHOOK_SECRET`.
+3. En YCloud → Developers → **Webhooks**: agregar `https://www.nacireinacalzados.com/api/whatsapp` con los eventos `whatsapp.inbound_message.received` y `whatsapp.smb.message.echoes` → copiar el secreto (`whsec_…`) → en Vercel: `YCLOUD_WEBHOOK_SECRET`.
 4. **IA**: crear la cuenta en https://console.anthropic.com, cargar saldo y crear una clave → en Vercel: `ANTHROPIC_API_KEY`.
 5. En Vercel: `YCLOUD_NUMERO` = el número que atiende el asistente (el del local, `5491169490396`) y `WHATSAPP_AVISOS_NUMERO` = **otro** celular tuyo que recibe los avisos, con 549 adelante (ej. `5491123456789`). Tienen que ser distintos: si son el mismo, los avisos no llegan (te llegan solo por email).
 6. Redeploy (o cualquier push a `main`) para que tome las variables.

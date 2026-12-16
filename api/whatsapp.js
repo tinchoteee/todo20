@@ -6,7 +6,7 @@
 //
 // El número se conecta con YCloud (proveedor oficial de WhatsApp, plan gratis, modo "coexistencia":
 // el WhatsApp Business del celular sigue andando igual). YCloud llama a esta dirección con cada mensaje:
-//   https://nacireinacalzados.com/api/whatsapp
+//   https://www.nacireinacalzados.com/api/whatsapp
 //
 // Variables de entorno en Vercel (ver CONFIGURACION.md):
 //   YCLOUD_API_KEY          clave de YCloud (Developers → API Keys)
