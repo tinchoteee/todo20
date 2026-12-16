@@ -11,6 +11,7 @@ const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&am
 const pesos = n => "$" + Number(n || 0).toLocaleString("es-AR");
 
 async function crearEnvioZipnova(numero, m) {
+  await require("./_catalogo.js").cargarExtra();   // productos nuevos del editor
   const e = m.entrega || {}, c = m.cliente || {};
   const auth = Buffer.from(`${process.env.ZIPNOVA_API_TOKEN}:${process.env.ZIPNOVA_API_SECRET}`).toString("base64");
   const items = [];
@@ -70,6 +71,7 @@ function textoEntrega(e) {
 // Descuenta del stock los pares vendidos (solo talles que llevan la cuenta). signo -1 = devolverlos.
 // Devuelve las líneas de texto "X, talle 38: quedan 2 pares" para el email.
 async function moverStock(productos, numero, signo = 1) {
+  await require("./_catalogo.js").cargarExtra();   // productos nuevos del editor
   const stock = [];
   if (!db.hayDB()) return stock;
   for (const it of Array.isArray(productos) ? productos : []) {

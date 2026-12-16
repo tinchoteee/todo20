@@ -423,7 +423,8 @@ function fechaLlegada() {
 
 function mostrarProducto(id, colorPedido) {
   const p = producto(id);
-  if (!p) { location.hash = ""; return; }
+  // Un producto cargado desde el editor puede no estar todavía: se espera al stock actualizado antes de volver al inicio
+  if (!p) { if (!stockListo) { productoPendiente = true; return; } location.hash = ""; return; }
   if (sel.id !== id) medir("ViewContent", { content_ids: [String(id)], content_name: p.nombre, content_type: "product", value: (rangoDe(p) || {}).min || 0 });
   const pedido = (p.colores || []).some(c => c.id === colorPedido) ? colorPedido : null;
   if (sel.id !== id) Object.assign(sel, { id, color: pedido || (p.colores && p.colores.length === 1 ? p.colores[0].id : null), talle: null, foto: null });
@@ -1010,6 +1011,11 @@ function refrescarVista() {
   else if (!$("#vista-checkout").hidden) { if (!carrito.length || hayConsultar()) { location.hash = ""; abrirCarrito(); } else pintarCheckout(); }
   else pintarCatalogo();
 }
+let stockListo = false, productoPendiente = false;
+function stockCargado() {
+  stockListo = true;
+  if (productoPendiente) { productoPendiente = false; ruta(); }
+}
 async function actualizarStock() {
   try {
     const r = await fetch("/api/stock", { cache: "no-store" });
@@ -1023,8 +1029,9 @@ async function actualizarStock() {
     let bajo = false;
     for (const i of carrito) { const p = producto(i.id); const m = p ? maxCant(p, i.color, i.talle) : 10; if (m > 0 && i.cant > m) { i.cant = m; bajo = true; } }
     if (bajo) escribir("nacireina-carrito", carrito);
-    refrescarVista();
+    if (productoPendiente) stockCargado(); else { stockListo = true; refrescarVista(); }
   } catch (e) { /* sin conexión: se usa el último stock conocido */ }
+  finally { if (!stockListo) stockCargado(); }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") actualizarStock(); });
 

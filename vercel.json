@@ -34,6 +34,10 @@
       "destination": "/api/catalogo?formato=sitemap"
     },
     {
+      "source": "/f/:k",
+      "destination": "/api/stock?op=foto&k=:k"
+    },
+    {
       "source": "/api/salud",
       "destination": "/api/stock?op=salud"
     }

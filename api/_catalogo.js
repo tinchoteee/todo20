@@ -6,6 +6,23 @@ const db = require("./_db.js");
 
 let cache = null, cacheHasta = 0;
 
+// Productos y colores nuevos cargados desde el editor (base de datos, clave "extra"). Se suman a CATALOGO.productos
+// para que todo el servidor (envíos, emails, opiniones, stock) los conozca igual que a los de productos.js.
+const BASE = CATALOGO.productos;
+let extraCache = null, extraHasta = 0;
+function usarExtra(extra) {
+  extraCache = extra && typeof extra === "object" ? extra : { productos: [], colores: {} };
+  extraHasta = Date.now() + 5000;
+  CATALOGO.productos = aplicarAjustes.unir(BASE, extraCache);
+  return extraCache;
+}
+async function cargarExtra(forzar) {
+  if (!forzar && extraCache && Date.now() < extraHasta) return extraCache;
+  if (!db.hayDB()) return usarExtra(null);
+  try { return usarExtra(await db.leer(M.pre + "extra", null)); }
+  catch (e) { console.error("No se pudieron leer los productos nuevos", e.message); return extraCache || usarExtra(null); }
+}
+
 // Aumentos generales de precios: los precios de productos.js se suben a mano; los que el dueño cargó
 // en el editor (base de datos) se suben acá una sola vez, la primera vez que se leen después de publicar.
 const AUMENTOS = [{ id: "2026-09-29-10", porcentaje: 10 }];
@@ -106,15 +123,17 @@ async function leerAjustes() {
   catch (e) { console.error("No se pudieron leer los ajustes", e.message); }
   try { pares = await db.leerPares(); }
   catch (e) { console.error("No se pudieron leer los pares", e.message); }
-  return { ...ajustes, pares };
+  const extra = await cargarExtra(true);
+  return { ...ajustes, pares, extra };
 }
 
 async function productosActuales() {
   if (cache && Date.now() < cacheHasta) return cache;
-  cache = aplicarAjustes(CATALOGO.productos.filter(M.vende), await leerAjustes());   // sin los que esta marca no vende
+  const ajustes = await leerAjustes();
+  cache = aplicarAjustes(CATALOGO.productos.filter(M.vende), ajustes);   // sin los que esta marca no vende
   cacheHasta = Date.now() + 5000;
   return cache;
 }
-const olvidarCache = () => { cacheHasta = 0; };
+const olvidarCache = () => { cacheHasta = 0; extraHasta = 0; };
 
-module.exports = { productosActuales, leerAjustes, olvidarCache };
+module.exports = { productosActuales, leerAjustes, olvidarCache, cargarExtra, usarExtra };

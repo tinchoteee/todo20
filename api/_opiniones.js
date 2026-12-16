@@ -34,6 +34,7 @@ async function mandar(cuerpo) {
 
 // Programa el email que le pide la opinión al cliente. Nunca corta la venta.
 async function pedirOpinion({ numero, email, nombre, productos, retiro }) {
+  await require("./_catalogo.js").cargarExtra();   // productos nuevos del editor
   if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM || !email || !db.hayDB() || process.env.OPINIONES_PEDIR === "no") return;
   try {
     const ids = idsValidos((Array.isArray(productos) ? productos : []).map(p => p.id).join("-"));
@@ -70,6 +71,7 @@ async function listar() {
 
 module.exports = async function handler(req, res) {
   const q = req.query || {};
+  await require("./_catalogo.js").cargarExtra();   // productos nuevos del editor
   try {
     if (req.method === "GET" && q.ocultar) {
       res.setHeader("Content-Type", "text/html; charset=utf-8");

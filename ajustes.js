@@ -4,13 +4,17 @@
 // Forma de los ajustes guardados:
 // { productos: { "7": { nombre: "Nombre nuevo", precio: 32000, agotado: false, eliminado: false,
 //                       colores: { "verde": { precio: 34000, agotado: false, eliminado: false, sinTalle: [35, 44] } } } },
-//   pares: { "7|verde|38": 3 } }   ← pares que hay de cada talle (se descuentan solos con cada venta).
+//   pares: { "7|verde|38": 3 },     ← pares que hay de cada talle (se descuentan solos con cada venta).
 //                                   Un talle sin número no lleva la cuenta; con 0 queda agotado.
+//   extra: { productos: [ ...productos nuevos cargados desde el editor, con la misma forma que productos.js ],
+//            colores: { "81": [ ...colores nuevos cargados desde el editor para un producto que ya estaba ] } } }
+// Un color también puede tener foto: "f/<código>.jpg" (foto subida desde el editor, pisa a la de productos.js).
 (function (fn) {
   if (typeof module !== "undefined" && module.exports) module.exports = fn;
   else window.aplicarAjustes = fn;
 })((function () {
   function aplicarAjustes(productos, ajustes) {
+    productos = aplicarAjustes.unir(productos, ajustes && ajustes.extra);
     const aj = (ajustes && ajustes.productos) || {};
     const pares = (ajustes && ajustes.pares) || {};
     // Los productos o colores con oculto:true están desactivados: no se muestran ni se pueden comprar.
@@ -29,6 +33,7 @@
       for (const c of p.colores) {
         const ac = (a.colores && a.colores[c.id]) || {};
         if (ac.precio > 0) c.precio = ac.precio;
+        if (aplicarAjustes.fotoSubida(ac.foto)) c.foto = ac.foto;   // foto cambiada desde el editor
         c.agotado = Boolean(ac.agotado);
         c.sinTalle = Array.isArray(ac.sinTalle) ? ac.sinTalle.map(Number) : [];
         c.pares = {};
@@ -44,6 +49,21 @@
       return p;
     });
   }
+  // Foto subida desde el editor (se sirve desde la base de datos en /f/<código>.jpg)
+  aplicarAjustes.fotoSubida = f => typeof f === "string" && /^f\/[a-f0-9]{16,64}\.jpg$/.test(f);
+  // Suma al catálogo lo cargado desde el editor: productos nuevos y colores nuevos de productos que ya estaban.
+  // No repite: si un producto o color ya está (mismo id), queda el que estaba. Devuelve una lista nueva.
+  aplicarAjustes.unir = function (productos, extra) {
+    if (!extra || (!(extra.productos || []).length && !Object.keys(extra.colores || {}).length)) return productos;
+    const cols = extra.colores || {};
+    const lista = productos.map(p => {
+      const mas = (cols[p.id] || []).filter(c => c && c.id && !(p.colores || []).some(x => x.id === c.id));
+      return mas.length ? { ...p, colores: [...(p.colores || []), ...mas] } : p;
+    });
+    const ids = new Set(lista.map(p => p.id));
+    for (const p of extra.productos || []) if (p && p.id && !ids.has(p.id)) { lista.push(p); ids.add(p.id); }
+    return lista;
+  };
   // Precio de un producto en un color (el del color si tiene uno propio; si no, el del modelo). 0 = a consultar.
   aplicarAjustes.precioDe = function (p, colorId) {
     const c = (p.colores || []).find(x => x.id === colorId);

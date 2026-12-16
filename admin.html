@@ -88,6 +88,37 @@
   .check{background:var(--blanco);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
   .check .ic{font-size:20px;line-height:1.2}
   .check p{margin:2px 0 0;color:var(--tinta-2);font-size:14px}
+  /* Fotos, colores y productos nuevos */
+  .fila-foto{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .fila-foto img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--gris)}
+  .agregar-color{font-size:14px;padding:10px 14px}
+  .tag-nuevo{background:var(--rosa-suave);color:var(--rosa-osc);border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700}
+  .ficha.recien{box-shadow:0 0 0 3px var(--ok)}
+  .dlg{border:0;border-radius:20px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);display:none;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .dlg[open]{display:flex}
+  .dlg::backdrop{background:rgba(30,10,20,.45)}
+  .dlg-cuerpo{overflow:auto;padding:20px;display:grid;gap:14px}
+  .dlg-cuerpo h2{font-size:24px;margin:0}
+  .dlg-pie{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--borde);background:var(--blanco)}
+  .dlg-pie .btn{width:auto}
+  .f-campo{display:grid;gap:6px;font-weight:600;font-size:15px}
+  .f-campo small{font-weight:400;color:var(--tinta-2)}
+  .f-fila{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+  .f-fila .f-campo{min-width:130px}
+  .f-check{display:flex;gap:8px;align-items:center;font-size:14px;padding-bottom:10px}
+  .f-hex{width:56px;height:46px;padding:2px;border:1.5px solid var(--borde);border-radius:10px;background:var(--blanco)}
+  .f-color{border:1.5px solid var(--borde);border-radius:16px;padding:14px;display:grid;gap:12px;margin:0;position:relative}
+  .f-color legend{font-weight:700;padding:0 6px}
+  .f-quitar{position:absolute;top:-6px;right:12px}
+  .f-foto{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start}
+  .f-vista{aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--gris);display:grid;place-items:center;color:var(--tinta-2);font-size:14px}
+  .f-vista img{width:100%;height:100%;object-fit:cover}
+  .f-foto-acc{display:grid;gap:10px;align-content:start}
+  .f-elegir{width:auto;justify-self:start;cursor:pointer}
+  .f-modos{display:grid;gap:6px;font-size:14px}
+  .f-modos label{display:flex;gap:8px;align-items:center}
+  .f-color .chip{display:grid;place-items:center}
+  @media (max-width:520px){.f-foto{grid-template-columns:110px 1fr}}
 </style>
 </head>
 <body>
@@ -122,6 +153,7 @@
 
     <section id="tab-stock">
       <p class="ayuda" style="margin-bottom:12px">En el cuadradito de abajo de cada talle poné <b>cuántos pares hay</b>: con cada venta se descuentan solos y, cuando llegan a 0, el talle aparece <b>agotado</b> en la tienda. Si lo dejás vacío (–), no se lleva la cuenta y podés tocar el talle para marcarlo agotado (tachado) o disponible (verde). Si tiene pares cargados, al tocar el talle verde pasa a 0 y queda agotado de una. El tachito chico al lado de cada color saca solo ese color de la tienda (el grande de arriba saca el modelo entero). Los cambios se ven en la tienda unos segundos después de guardar.</p>
+      <button class="btn btn-rosa" id="nuevoProducto" type="button" style="margin-bottom:12px">+ Agregar producto nuevo</button>
       <input class="in" id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto" style="margin-bottom:12px">
       <div class="lista-prod" id="listaProd"></div>
     </section>
@@ -145,6 +177,13 @@
   </div>
 </div>
 
+<dialog id="dlg" class="dlg" aria-labelledby="dlgTitulo">
+  <div class="dlg-cuerpo" id="dlgCuerpo"></div>
+  <div class="dlg-pie">
+    <button class="btn btn-borde" id="dlgCancelar" type="button">Cancelar</button>
+    <button class="btn btn-rosa" id="dlgOk" type="button">Guardar</button>
+  </div>
+</dialog>
 <script src="productos.js"></script>
 <script src="ajustes.js"></script>
 <script src="admin.js"></script>

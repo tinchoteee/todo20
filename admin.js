@@ -6,10 +6,14 @@ const MARCA = Object.assign({ id: "nacireina", nombre: "Nací Reina", nombreLarg
 const $ = s => document.querySelector(s);
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
-const PRODUCTOS = CATALOGO.productos.filter(p => !p.oculto);
+let extra = { productos: [], colores: {} };   // productos y colores nuevos cargados desde el editor
+let PRODUCTOS = CATALOGO.productos.filter(p => !p.oculto);
+const armarProductos = () => { PRODUCTOS = aplicarAjustes.unir(CATALOGO.productos, extra).filter(p => !p.oculto); };
 // Nombre que se ve en la tienda: el cambiado desde el editor o el de productos.js
 const nombreDe = p => { const n = (ajustes.productos[p.id] || {}).nombre; return typeof n === "string" && n.trim() ? n.trim() : p.nombre; };
-const fotoDe = p => p.foto || ((p.colores || []).find(c => c.foto) || {}).foto || "img/isotipo.svg";
+// Foto de un color: la subida desde el editor (si se cambió) o la de productos.js
+const fotoColor = (p, c) => { const f = ((((ajustes.productos[p.id] || {}).colores) || {})[c.id] || {}).foto; return aplicarAjustes.fotoSubida(f) ? f : c.foto || ""; };
+const fotoDe = p => { for (const c of p.colores || []) { const f = fotoColor(p, c); if (f) return f; } return p.foto || "img/isotipo.svg"; };
 // Miniatura liviana (fotos/mini/*.webp, 160 px) en vez de la foto grande de 1400 px; si falta, usa la grande
 const fotoChica = p => { const f = fotoDe(p); return /^fotos\/[^/]+\.(jpe?g|png|webp)$/i.test(f) ? f.replace(/^fotos\/(.+)\.\w+$/, "fotos/mini/$1.webp") : f; };
 const imgFicha = p => `<img src="${esc(fotoChica(p))}" data-grande="${esc(fotoDe(p))}" alt="" width="64" height="64" loading="lazy" decoding="async" onerror="if(this.dataset.grande&&this.src.indexOf(this.dataset.grande)<0){this.src=this.dataset.grande}">`;
@@ -60,6 +64,7 @@ async function cargar() {
   ajustes = structuredClone(guardado);
   paresGuardado = (d.ajustes && d.ajustes.pares) || {};
   pares = { ...paresGuardado };
+  extra = (d.ajustes && d.ajustes.extra) || { productos: [], colores: {} }; armarProductos();
   pedidos = d.pedidos || [];
   $("#pantallaLogin").hidden = true; $("#pantallaEditor").hidden = false;
   pintarStock(); pintarPedidos(); pintarEstado(d.config || {});
@@ -115,6 +120,7 @@ function limpio(a) {
       if (c.precio > 0) rc.precio = Math.round(c.precio);
       if (c.agotado) rc.agotado = true;
       if (c.eliminado) rc.eliminado = true;
+      if (aplicarAjustes.fotoSubida(c.foto)) rc.foto = c.foto;
       if (c.sinTalle && c.sinTalle.length) rc.sinTalle = [...c.sinTalle].sort((x, y) => x - y);
       if (Object.keys(rc).length) cols[cid] = rc;
     }
@@ -135,7 +141,7 @@ function ficha(p, cp) {
   const fueraColor = c => Boolean(((a.colores || {})[c.id] || {}).eliminado);
   const coloresSacados = (p.colores || []).filter(fueraColor);
   return `<article class="ficha${a.agotado ? " off" : ""}${cambiado(p.id, cp) ? " cambiada" : ""}" data-id="${p.id}">
-    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(nombreDe(p))}</b><small>${esc(p.cat)}</small></div>
+    <div class="ficha-h">${imgFicha(p)}<div><b>${esc(nombreDe(p))}</b><small>${esc(p.cat)}${p.nuevoEditor ? ` · <span class="tag-nuevo">cargado desde el editor</span>` : ""}</small></div>
       <button class="sacar" data-eliminar aria-label="Sacar ${esc(nombreDe(p))} de la tienda" title="Sacar de la tienda">🗑</button></div>
     <label class="fila-nombre"><span style="font-weight:600">Nombre</span>
       <input class="in" data-nombre value="${esc(nombreDe(p))}" maxlength="120" aria-label="Nombre de ${esc(nombreDe(p))}">
@@ -149,12 +155,16 @@ function ficha(p, cp) {
         <label class="interruptor"><span class="color-nom"><i style="--sw:${esc(c.hex)}"></i>${esc(c.nombre)}</span>
           <span style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px">Color agotado <input type="checkbox" class="sw" data-color-agotado${ac.agotado ? " checked" : ""}>
           <button type="button" class="sacar-color" data-eliminar-color aria-label="Sacar el color ${esc(c.nombre)} de la tienda" title="Sacar este color">🗑</button></span></label>
+        <div class="fila-foto"><img src="${esc(fotoColor(p, c) || "img/isotipo.svg")}" alt="" width="56" height="56" loading="lazy" decoding="async">
+          <button type="button" class="btn-mini" data-cambiar-foto>📷 Cambiar foto</button>
+          ${ac.foto ? `<button type="button" class="btn-mini" data-foto-antes>↩ Volver a la foto de antes</button>` : ""}</div>
         <label class="fila-precio" style="font-size:14px"><span>Precio de este color $</span>
           <input class="in" inputmode="numeric" data-precio-color value="${precioColor}" placeholder="igual al modelo" aria-label="Precio de ${esc(nombreDe(p))} en ${esc(c.nombre)}" style="padding:8px 10px"></label>
         <div class="chips">${p.talles.map(t => { const n = pares[clavePar(p.id, c.id, t)]; const hay = !sin.includes(t) && !(n != null && n <= 0);
           return `<div class="talle-box"><button class="chip" data-talle="${t}" aria-pressed="${hay}" aria-label="Talle ${t} ${hay ? "disponible" : "agotado"}">${t}</button>
             <input class="pares" inputmode="numeric" data-pares="${t}" value="${n != null ? n : ""}" placeholder="–" aria-label="Pares del talle ${t} en ${esc(c.nombre)}"></div>`; }).join("")}</div>
       </div>`; }).join("")}
+    <button type="button" class="btn btn-borde agregar-color" data-agregar-color>+ Agregar otro color de este modelo</button>
     ${coloresSacados.length ? `<div class="colores-sacados"><span>Colores sacados:</span>${coloresSacados.map(c => `<button type="button" class="btn-mini" data-restaurar-color="${esc(c.id)}">↩ ${esc(c.nombre)}</button>`).join("")}</div>` : ""}
   </article>`;
 }
@@ -295,6 +305,205 @@ function avisar(texto) {
   d.style.cssText = "position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 16px;border-radius:99px;font-weight:700;z-index:50;box-shadow:0 6px 18px rgba(0,0,0,.2)";
   document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
 }
+
+// ---------- Fotos, colores y productos nuevos ----------
+// Las fotos se achican en la compu/celu antes de subirlas: cuadradas de 1400 × 1400, como las de la tienda.
+//   "recortar": llena el cuadrado (se recortan los bordes que sobran)
+//   "entera": entra entera y lo que falta se completa con el fondo rosado de estudio
+const FONDO_ESTUDIO = "#F0EAEC";
+async function prepararFoto(archivo, modo) {
+  let img;
+  try { img = await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
+  catch (e) {
+    try { img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); }); }
+    catch (e2) { throw new Error("Esa foto no se pudo abrir. Probá con una foto JPG o PNG (las de iPhone en formato HEIC a veces no abren: mandátela por WhatsApp a la compu y probá de nuevo)."); }
+  }
+  const L = 1400, cv = document.createElement("canvas"); cv.width = cv.height = L;
+  const g = cv.getContext("2d"), w = img.width, h = img.height;
+  g.fillStyle = FONDO_ESTUDIO; g.fillRect(0, 0, L, L);
+  const k = modo === "entera" ? Math.min(L / w, L / h) * 0.94 : Math.max(L / w, L / h);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(img, (L - w * k) / 2, (L - h * k) / 2, w * k, h * k);
+  let q = 0.86, url = cv.toDataURL("image/jpeg", q);
+  while (url.length > 1500000 && q > 0.5) { q -= 0.08; url = cv.toDataURL("image/jpeg", q); }
+  return url;
+}
+const subirFoto = async dataUrl => (await api("POST", { accion: "foto", imagen: dataUrl })).foto;
+
+// Colores con nombre conocido → color de la bolita (se puede cambiar a mano)
+const HEX = { negro: "#1C1C1C", blanco: "#F4F1EC", suela: "#B8743E", camel: "#B07A4E", chocolate: "#4A3328", marron: "#5A3A26", habano: "#8A5A35",
+  beige: "#D8C3A5", crudo: "#E8E3DA", nude: "#E3C1A8", plata: "#C9CCD1", plateado: "#C9CCD1", oro: "#C9A45C", dorado: "#C9A45C", rojo: "#B3262E",
+  bordo: "#7A1F2B", rosa: "#E8A0B4", fucsia: "#E0157F", gris: "#9A9A9A", azul: "#2F4E8C", jean: "#4A6E9A", verde: "#4F7A4A", bison: "#8C7766",
+  violeta: "#5B3A75", naranja: "#E07A2E", amarillo: "#E8C547", celeste: "#9CC3E6", topo: "#9C8D78", vison: "#A8927E", leopardo: "#B07A3C", animal: "#B07A3C" };
+const sinAcento = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const hexDe = nombre => { const n = sinAcento(nombre); const k = Object.keys(HEX).find(x => n.split(/\s+/).includes(x)) || Object.keys(HEX).find(x => n.includes(x)); return k ? HEX[k] : "#1C1C1C"; };
+const SECCIONES = [["botas", "Botas"], ["borcegos", "Borcegos"], ["chavitos", "Chavitos"], ["zapatos", "Zapatos"], ["zapatillas", "Zapatillas"], ["sandalias", "Sandalias"], ["suecos", "Suecos"]];
+const precioWeb = local => Math.round(local * 1.1 / 100) * 100;   // regla del local: en la web, 10% más
+const numero = v => parseInt(String(v || "").replace(/\D/g, ""), 10) || 0;
+
+// Estado del formulario abierto
+let form = null;   // { modo: "producto" | "color" | "foto", id, cid, colores: [{ nombre, hex, archivo, modo, vista, pares: {} }], ... }
+const dlg = $("#dlg");
+const nuevoColorForm = talles => ({ nombre: "", hex: "#1C1C1C", hexAMano: false, archivo: null, modo: "recortar", vista: "", pares: Object.fromEntries(talles.map(t => [t, "1"])) });
+const tallesForm = () => { const out = []; for (let t = form.desde; t <= form.hasta; t++) out.push(t); return out; };
+
+function bloqueColor(c, i, talles, conQuitar) {
+  return `<fieldset class="f-color" data-i="${i}">
+    <legend>${form.modo === "producto" ? `Color ${i + 1}` : "Color nuevo"}</legend>
+    ${conQuitar ? `<button type="button" class="btn-mini f-quitar" data-quitar-color>Quitar este color</button>` : ""}
+    <div class="f-fila"><label class="f-campo" style="flex:1">Nombre del color<input class="in" data-c="nombre" value="${esc(c.nombre)}" placeholder="Ej: Negro, Suela, Oro" maxlength="60"></label>
+      <label class="f-campo">Bolita<input type="color" data-c="hex" value="${esc(c.hex)}" class="f-hex"></label></div>
+    ${bloqueFoto(c)}
+    <div class="f-campo">Pares por talle <small>(0 = no hay; vacío = no llevar la cuenta)</small>
+      <div class="chips">${talles.map(t => `<label class="talle-box"><span class="chip" aria-hidden="true">${t}</span>
+        <input class="pares" inputmode="numeric" data-par="${t}" value="${esc(c.pares[t] ?? "")}" placeholder="–" aria-label="Pares del talle ${t}"></label>`).join("")}</div></div>
+  </fieldset>`;
+}
+function bloqueFoto(c) {
+  return `<div class="f-foto">
+    <div class="f-vista">${c.vista ? `<img src="${c.vista}" alt="Así se va a ver">` : `<span>Sin foto</span>`}</div>
+    <div class="f-foto-acc">
+      <label class="btn btn-borde f-elegir">📷 ${c.vista ? "Elegir otra foto" : "Elegir foto"}<input type="file" accept="image/*" data-archivo hidden></label>
+      ${c.vista ? `<div class="f-modos" role="radiogroup" aria-label="Cómo acomodar la foto">
+        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="recortar"${c.modo === "recortar" ? " checked" : ""}> Llenar el cuadrado</label>
+        <label><input type="radio" name="modo${form.colores.indexOf(c)}" data-modo="entera"${c.modo === "entera" ? " checked" : ""}> Que entre entera</label></div>
+        <small class="ayuda">Así se va a ver en la tienda. Si se corta el calzado, elegí “Que entre entera”.</small>` : `<small class="ayuda">Sacala con buena luz y el calzado en el centro. Mejor sobre un fondo liso.</small>`}
+    </div></div>`;
+}
+function pintarForm() {
+  const f = form, talles = f.modo === "producto" ? tallesForm() : f.talles;
+  let html = "";
+  if (f.modo === "producto") {
+    const opt = (a, b, sel) => { let o = ""; for (let t = a; t <= b; t++) o += `<option${t === sel ? " selected" : ""}>${t}</option>`; return o; };
+    html = `<h2 id="dlgTitulo">Agregar producto nuevo</h2>
+      <p class="ayuda">Si es un modelo que ya está en la tienda pero en otro color, no lo cargues acá: buscalo en la lista y tocá “+ Agregar otro color de este modelo”.</p>
+      <label class="f-campo">Nombre<input class="in" id="fNombre" value="${esc(f.nombre)}" placeholder="Ej: Sandalias Bali" maxlength="120"></label>
+      <div class="f-fila"><label class="f-campo" style="flex:1">Sección<select class="in" id="fCat">${SECCIONES.map(([v, n]) => `<option value="${v}"${v === f.cat ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+        ${f.cat === "botas" ? `<label class="f-check"><input type="checkbox" id="fBotaAlta"${f.botaAlta ? " checked" : ""}> Es de caña alta (va en caja grande)</label>` : ""}</div>
+      <label class="f-campo">Descripción <small>(opcional: material, taco, hebillas…)</small><textarea class="in" id="fDesc" rows="2" maxlength="400" placeholder="Ej: De cuero, tiras cruzadas, hebilla al tobillo y taco bajo.">${esc(f.desc)}</textarea></label>
+      <div class="f-fila"><label class="f-campo">Precio en el local $<input class="in" id="fLocal" inputmode="numeric" value="${f.local || ""}" placeholder="25000"></label>
+        <label class="f-campo">Precio en la web $<input class="in" id="fWeb" inputmode="numeric" value="${f.web || ""}" placeholder="27500"></label></div>
+      <small class="ayuda" style="margin-top:-6px">La web se calcula sola: precio del local + 10%. Si querés otro, cambialo a mano.</small>
+      <div class="f-fila"><label class="f-campo">Talles desde<select class="in" id="fDesde">${opt(17, 50, f.desde)}</select></label>
+        <label class="f-campo">hasta<select class="in" id="fHasta">${opt(17, 50, f.hasta)}</select></label></div>
+      ${f.colores.map((c, i) => bloqueColor(c, i, talles, f.colores.length > 1)).join("")}
+      <button type="button" class="btn btn-borde" data-mas-color>+ Otro color</button>`;
+  } else if (f.modo === "color") {
+    html = `<h2 id="dlgTitulo">Otro color de “${esc(f.nombreProducto)}”</h2>
+      <p class="ayuda">Mismo precio y talles que el modelo (después podés poner un precio distinto para este color en su ficha).</p>
+      ${bloqueColor(f.colores[0], 0, talles, false)}`;
+  } else {
+    html = `<h2 id="dlgTitulo">Cambiar foto</h2><p class="ayuda">${esc(f.nombreProducto)} · ${esc(f.nombreColor)}</p>${bloqueFoto(f.colores[0])}`;
+  }
+  $("#dlgCuerpo").innerHTML = html + `<p class="aviso-error" id="fError" aria-live="polite"></p>`;
+  $("#dlgOk").textContent = f.modo === "producto" ? "Publicar producto" : f.modo === "color" ? "Agregar color" : "Guardar foto";
+}
+function abrirForm(datos) { form = datos; $("#dlgOk").disabled = false; pintarForm(); dlg.showModal(); dlg.querySelector(".dlg-cuerpo").scrollTop = 0; }
+function cerrarForm() { dlg.close(); form = null; }
+
+$("#nuevoProducto").addEventListener("click", () => abrirForm({ modo: "producto", nombre: "", cat: "sandalias", desc: "", local: 0, web: 0, desde: 35, hasta: 40, botaAlta: false, colores: [nuevoColorForm([35, 36, 37, 38, 39, 40])] }));
+$("#listaProd").addEventListener("click", e => {
+  const b = e.target.closest("[data-agregar-color], [data-cambiar-foto], [data-foto-antes]"); if (!b) return;
+  const id = +b.closest(".ficha").dataset.id, p = PRODUCTOS.find(x => x.id === id);
+  if (b.matches("[data-agregar-color]")) return abrirForm({ modo: "color", id, nombreProducto: nombreDe(p), talles: p.talles, colores: [nuevoColorForm(p.talles)] });
+  const cid = b.closest(".color-box").dataset.cid, c = p.colores.find(x => x.id === cid);
+  if (b.matches("[data-foto-antes]")) {
+    if (!confirm(`¿Volver a la foto de antes de ${nombreDe(p)} en ${c.nombre}?`)) return;
+    ajColor(id, cid).foto = undefined;
+    return guardarTodo("✓ Volvió la foto de antes.");
+  }
+  abrirForm({ modo: "foto", id, cid, nombreProducto: nombreDe(p), nombreColor: c.nombre, colores: [nuevoColorForm([])] });
+});
+
+// Lo que se escribe en el formulario se guarda en "form" sin redibujar (para no perder el lugar)
+dlg.addEventListener("input", e => {
+  if (!form) return;
+  const t = e.target, fs = t.closest(".f-color"), c = fs ? form.colores[+fs.dataset.i] : null;
+  if (t.id === "fNombre") form.nombre = t.value;
+  else if (t.id === "fDesc") form.desc = t.value;
+  else if (t.id === "fLocal") { form.local = numero(t.value); form.web = form.local ? precioWeb(form.local) : 0; $("#fWeb").value = form.web || ""; }
+  else if (t.id === "fWeb") form.web = numero(t.value);
+  else if (c && t.dataset.c === "nombre") { c.nombre = t.value; if (!c.hexAMano) { c.hex = hexDe(t.value); fs.querySelector("[data-c=hex]").value = c.hex; } }
+  else if (c && t.dataset.c === "hex") { c.hex = t.value; c.hexAMano = true; }
+  else if (c && t.dataset.par) { const v = t.value.replace(/\D/g, "").slice(0, 4); if (t.value !== v) t.value = v; c.pares[t.dataset.par] = v; }
+});
+dlg.addEventListener("change", async e => {
+  if (!form) return;
+  const t = e.target, fs = t.closest(".f-color"), c = form.colores[fs ? +fs.dataset.i : 0];
+  if (t.id === "fCat") { form.cat = t.value; return pintarForm(); }
+  if (t.id === "fBotaAlta") { form.botaAlta = t.checked; return; }
+  if (t.id === "fDesde" || t.id === "fHasta") {
+    form[t.id === "fDesde" ? "desde" : "hasta"] = +t.value;
+    if (form.desde > form.hasta) [form.desde, form.hasta] = [form.hasta, form.desde];
+    for (const col of form.colores) for (const x of tallesForm()) if (!(x in col.pares)) col.pares[x] = "1";
+    return pintarForm();
+  }
+  if (t.matches("[data-archivo]") && t.files[0]) {
+    c.archivo = t.files[0];
+    try { c.vista = await prepararFoto(c.archivo, c.modo); $("#fError").textContent = ""; }
+    catch (err) { c.archivo = null; c.vista = ""; pintarForm(); $("#fError").textContent = err.message; return; }
+    return pintarForm();
+  }
+  if (t.matches("[data-modo]")) { c.modo = t.dataset.modo; c.vista = await prepararFoto(c.archivo, c.modo); return pintarForm(); }
+});
+dlg.addEventListener("click", e => {
+  if (!form) return;
+  if (e.target.closest("[data-mas-color]")) { form.colores.push(nuevoColorForm(tallesForm())); pintarForm(); dlg.querySelector(".f-color:last-of-type").scrollIntoView({ behavior: "smooth" }); return; }
+  const q = e.target.closest("[data-quitar-color]");
+  if (q) { form.colores.splice(+q.closest(".f-color").dataset.i, 1); pintarForm(); }
+});
+$("#dlgCancelar").addEventListener("click", () => { if (!form || form.ocupado) return; if (form.colores.some(c => c.vista) && !confirm("¿Cerrar sin guardar?")) return; cerrarForm(); });
+dlg.addEventListener("cancel", e => { e.preventDefault(); $("#dlgCancelar").click(); });
+
+// Después de agregar algo, se toma lo nuevo de la base de datos sin perder lo que se estaba editando
+function tomarDelServidor(aj) {
+  const cambios = paresCambiados();
+  extra = aj.extra || extra; armarProductos();
+  paresGuardado = aj.pares || paresGuardado; pares = { ...paresGuardado };
+  for (const [k, v] of Object.entries(cambios)) { if (v == null) delete pares[k]; else pares[k] = v; }
+}
+$("#dlgOk").addEventListener("click", async () => {
+  const f = form; if (!f || f.ocupado) return;
+  const error = m => { $("#fError").textContent = m; };
+  const talles = f.modo === "producto" ? tallesForm() : f.talles || [];
+  // Revisión antes de subir nada
+  if (f.modo === "producto") {
+    if (!f.nombre.trim()) return error("Poné el nombre del producto.");
+    if (!f.web) return error("Poné el precio.");
+  }
+  for (const [i, c] of f.colores.entries()) {
+    const quien = f.modo === "producto" && f.colores.length > 1 ? ` (color ${i + 1})` : "";
+    if (f.modo !== "foto" && !c.nombre.trim()) return error("Poné el nombre del color" + quien + ".");
+    if (!c.vista) return error("Elegí la foto" + quien + ".");
+  }
+  const ok = $("#dlgOk"); f.ocupado = true; ok.disabled = true;
+  try {
+    const fotos = [];
+    for (const [i, c] of f.colores.entries()) { ok.textContent = f.colores.length > 1 ? `Subiendo foto ${i + 1} de ${f.colores.length}…` : "Subiendo foto…"; fotos.push(await subirFoto(c.vista)); }
+    ok.textContent = "Guardando…";
+    const color = (c, i) => ({ nombre: c.nombre.trim(), hex: c.hex, foto: fotos[i], pares: Object.fromEntries(talles.map(t => [t, c.pares[t] ?? ""])) });
+    if (f.modo === "foto") {
+      ajColor(f.id, f.cid).foto = fotos[0];
+      cerrarForm();
+      return guardarTodo("✓ Foto cambiada. Ya se ve en la tienda.");
+    }
+    if (f.modo === "color") {
+      const d = await api("POST", { accion: "nuevo-color", id: f.id, color: color(f.colores[0], 0) });
+      tomarDelServidor(d.ajustes); cerrarForm(); pintarStock();
+      avisar(`✓ Se agregó el color ${d.color.nombre}. Ya se ve en la tienda.`);
+      return;
+    }
+    const d = await api("POST", { accion: "nuevo-producto", producto: { nombre: f.nombre.trim(), cat: f.cat, desc: f.desc.trim(), precio: f.web, talles, botaAlta: f.botaAlta, colores: f.colores.map(color) } });
+    tomarDelServidor(d.ajustes); cerrarForm();
+    $("#buscar").value = ""; pintarStock();
+    const fi = document.querySelector(`.ficha[data-id="${d.producto.id}"]`);
+    if (fi) { fi.scrollIntoView({ behavior: "smooth", block: "center" }); fi.classList.add("recien"); }
+    avisar(`✓ “${d.producto.nombre}” ya está en la tienda.`);
+  } catch (err) {
+    f.ocupado = false; ok.disabled = false;
+    if (form === f) { pintarForm(); error(err.message); } else alert(err.message);
+  }
+});
 
 // ---------- Pedidos ----------
 const ESTADOS = { "esperando-transferencia": "Esperando transferencia", "pagado": "Pagado · preparar", "envio-creado": "Envío creado", "despachado": "Despachado", "listo-para-retirar": "Listo para retirar", "entregado": "Entregado", "cancelado": "Cancelado" };
