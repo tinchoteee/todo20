@@ -9,6 +9,10 @@
 })({
   // WhatsApp del local: 549 + código de área sin 0 + número sin 15. Ej: 5491123456789
   whatsapp: "5491169490396",
+  // Lo que el asistente de WhatsApp sabe además del catálogo (más info se carga desde el editor → WhatsApp)
+  asistente: {
+    extra: "Horario del local (dato del dueño, 2026-12-16): lunes a viernes de 16 a 20 hs; sábados de 9:30 a 20 hs; domingos de 9:30 a 13:30 y de 16:30 a 20 hs. En las fiestas: 24 y 31 de diciembre de 16 a 20 hs; el 25 de diciembre y el 1° de enero, a confirmar (si preguntan, avisá al local)."
+  },
   metaPixel: "804847412723249",   // Píxel de Meta (no es secreto; en Vercel META_PIXEL_ID lo reemplaza)
 
   // Club de puntos: true = PAUSADO (2026-12-14, pedido del dueño para las fiestas). No se ve en ningún lado de la tienda,

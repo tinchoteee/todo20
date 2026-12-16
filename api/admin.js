@@ -212,9 +212,10 @@ module.exports = async function handler(req, res) {
     if (String(body.accion || "").startsWith("wa-")) {
       const wa = require("./whatsapp.js").editor;
       if (body.accion === "wa-datos") {
-        return res.status(200).json({ saber: await wa.leerSaber(), ejemplos: await wa.leerEjemplos(), ia: wa.iaActiva(), sinClaveIA: !process.env.ANTHROPIC_API_KEY,
+        return res.status(200).json({ saber: await wa.leerSaber(), ejemplos: await wa.leerEjemplos(), ignorados: await wa.leerIgnorados(), ia: wa.iaActiva(), sinClaveIA: !process.env.ANTHROPIC_API_KEY,
           maxSaber: wa.MAX_SABER, maxEjemplos: wa.MAX_EJEMPLOS, enLaIA: wa.EJEMPLOS_EN_LA_IA });
       }
+      if (body.accion === "wa-ignorar") return res.status(200).json({ ok: true, ignorados: await wa.guardarIgnorados(Array.isArray(body.lista) ? body.lista : []) });
       if (body.accion === "wa-saber") { await wa.guardarSaber(body.texto); return res.status(200).json({ ok: true }); }
       if (body.accion === "wa-ejemplos") {
         const lista = Array.isArray(body.ejemplos) ? body.ejemplos.slice(-wa.MAX_EJEMPLOS) : [];

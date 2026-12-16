@@ -684,6 +684,7 @@ async function cargarWhatsapp(forzar) {
   try { wa = await api("POST", { accion: "wa-datos" }); }
   catch (err) { $("#waEstado").innerHTML = `<p class="aviso-error">⚠️ ${esc(err.message)}</p>`; return; }
   $("#waSaber").value = wa.saber || "";
+  pintarIgnorados();
   contarSaber(); pintarWaEstado(); pintarEjemplos(); pintarCharla();
 }
 function pintarWaEstado() {
@@ -695,6 +696,24 @@ function contarSaber() { $("#waSaberCuenta").textContent = `${$("#waSaber").valu
 $("#waSaber").addEventListener("input", contarSaber);
 $("#waGuardarSaber").addEventListener("click", async () => {
   try { await api("POST", { accion: "wa-saber", texto: $("#waSaber").value }); wa.saber = $("#waSaber").value; avisar("✓ Guardado: el asistente ya lo sabe"); }
+  catch (err) { alert(err.message); }
+});
+
+// Números que no contesta: "Nombre 11 2345 6789" por línea
+function pintarIgnorados() {
+  const l = wa.ignorados || [];
+  $("#waIgnorar").value = l.map(x => `${x.nombre ? x.nombre + " " : ""}${x.tel.replace(/^549/, "")}`).join("\n");
+  $("#waIgnorarCuenta").textContent = l.length ? `${l.length} ${l.length === 1 ? "número" : "números"}` : "";
+}
+$("#waGuardarIgnorar").addEventListener("click", async () => {
+  const lista = [], malas = [];
+  for (const linea of $("#waIgnorar").value.split("\n").map(x => x.trim()).filter(Boolean)) {
+    const tel = (linea.match(/[+\d][\d\s().-]{7,}\d/) || [""])[0].replace(/\D/g, "");
+    if (tel.length < 10) { malas.push(linea); continue; }
+    lista.push({ tel, nombre: linea.replace(/[+\d][\d\s().-]{7,}\d/, "").trim() });
+  }
+  if (malas.length && !confirm(`Estas líneas no tienen un número de 10 cifras (con código de área) y no se van a guardar:\n${malas.join("\n")}\n\n¿Guardar igual el resto?`)) return;
+  try { const d = await api("POST", { accion: "wa-ignorar", lista }); wa.ignorados = d.ignorados; pintarIgnorados(); avisar("✓ Guardado"); }
   catch (err) { alert(err.message); }
 });
 

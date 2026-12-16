@@ -140,6 +140,16 @@ async function agregarEjemplos(lista, origen = "chat") {
   await db.comando("LTRIM", M.pre + "wa:ejemplos", 0, MAX_EJEMPLOS - 1);
   return buenos.length;
 }
+// Números que el asistente no contesta ni usa para aprender (familia, amigos, proveedores). Lista en el editor.
+const normalizarTel = t => { let n = soloNumeros(t); if (n.length === 10) n = "549" + n; else if (n.startsWith("54") && !n.startsWith("549") && n.length === 12) n = "549" + n.slice(2); return n; };
+const leerIgnorados = async () => { const l = await db.leer(M.pre + "wa:ignorar", []); return Array.isArray(l) ? l : []; };
+async function guardarIgnorados(lista) {
+  const limpia = [...new Set((lista || []).map(x => ({ tel: normalizarTel(x && x.tel), nombre: String((x && x.nombre) || "").replace(/[<>]/g, "").slice(0, 60) })).filter(x => x.tel.length >= 10).map(x => JSON.stringify(x)))].slice(0, 300).map(x => JSON.parse(x));
+  await db.guardar(M.pre + "wa:ignorar", limpia);
+  return limpia;
+}
+const ignorado = async tel => { const t = normalizarTel(tel); return (await leerIgnorados()).some(x => x.tel === t); };
+
 async function borrarEjemplo(indice) {
   if (indice === "todos") return db.comando("DEL", M.pre + "wa:ejemplos");
   const lista = await leerEjemplos();
@@ -374,6 +384,7 @@ async function mensajeDelCliente(m) {
   if ((await db.comando("SET", `${M.pre}wa:visto:${id}`, "1", "NX", "EX", 86400)) !== "OK") return;
 
   const nombre = (m.customerProfile && m.customerProfile.name) || "";
+  if (await ignorado(tel)) return;   // familia, amigos, proveedores: el asistente no se mete
 
   // Reenvío al dueño de cada mensaje (con o sin IA)
   if (m.type !== "reaction") {
@@ -438,6 +449,7 @@ async function mensajeDesdeElCelular(m) {
   const tel = soloNumeros(m.to);
   if (!tel || tel === soloNumeros(process.env.WHATSAPP_AVISOS_NUMERO)) return;
   if (await db.comando("GET", k("bot", tel))) return;   // es el eco de un mensaje que acaba de mandar el asistente
+  if (await ignorado(tel)) return;                      // chat personal: ni pausa ni aprende
   await pausar(tel);
   if (m.type === "text" && m.text && m.text.body) {
     await aprenderDeLaRespuesta(tel, m.text.body).catch(e => console.error("Aprender respuesta", e.message));
@@ -498,4 +510,4 @@ module.exports = async function handler(req, res) {
 // Para probar las partes sin WhatsApp
 module.exports.interno = { firmaValida, textoCatalogo, instrucciones, HERRAMIENTAS, limpiarEjemplo };
 // Para el editor (pestaña WhatsApp)
-module.exports.editor = { iaActiva, contestar, leerSaber, guardarSaber, leerEjemplos, agregarEjemplos, borrarEjemplo, MAX_SABER, MAX_EJEMPLOS, EJEMPLOS_EN_LA_IA };
+module.exports.editor = { iaActiva, contestar, leerIgnorados, guardarIgnorados, leerSaber, guardarSaber, leerEjemplos, agregarEjemplos, borrarEjemplo, MAX_SABER, MAX_EJEMPLOS, EJEMPLOS_EN_LA_IA };
