@@ -4,6 +4,7 @@
 // Variables de entorno en Vercel: MP_ACCESS_TOKEN (cobra) y MP_PUBLIC_KEY (la usa el formulario).
 const M = require("./_marca.js");
 const { armarPedido, leerBody, baseDe } = require("./_pedido.js");
+const { datosNavegador } = require("./_meta.js");
 const { procesarPagoAprobado } = require("./_procesar.js");
 
 // Motivos de rechazo de Mercado Pago, explicados para el cliente
@@ -34,7 +35,7 @@ module.exports = async function handler(req, res) {
     const body = leerBody(req);
     const t = body.tarjeta || {};
     if (!t.token || !t.payment_method_id) throw new Error("Faltan los datos de la tarjeta. Completalos de nuevo.");
-    pedido = await armarPedido(body, baseDe(req));
+    pedido = await armarPedido(body, baseDe(req), { nav: datosNavegador(req, body) });
     const doc = (t.payer && t.payer.identification) || {};
     const [nombre, ...apellido] = pedido.cliente.nombre.split(/\s+/);
     cobro = {

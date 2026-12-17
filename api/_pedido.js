@@ -9,7 +9,7 @@ const aplicarAjustes = require("../ajustes.js");
 const texto = (v, max) => String(v == null ? "" : v).trim().slice(0, max);
 
 // transferencia: true → se suma el descuento por pagar con transferencia bancaria (productos.js → transferencia)
-async function armarPedido(body, base, { transferencia = false } = {}) {
+async function armarPedido(body, base, { transferencia = false, nav = null } = {}) {
   const lineas = lineasDelPedido(body.items, await productosActuales());
   const subtotal = lineas.reduce((a, l) => a + l.precio * l.cant, 0);
 
@@ -66,6 +66,7 @@ async function armarPedido(body, base, { transferencia = false } = {}) {
       detalle: items.filter(i => i.id !== "envio").map(i => `${i.quantity} x ${i.title} ($${i.unit_price})`),
       productos: lineas.map(l => ({ id: l.producto.id, color: l.color ? l.color.id : "", talle: l.talle, cant: l.cant })), subtotal: cuenta.total,
       ...(cupon ? { cupon: cupon.codigo } : {}),
+      ...(nav ? { nav } : {}),   // cookies del píxel, IP y navegador: para la API de Conversiones de Meta (_meta.js)
       ...(cuenta.porcentaje || cupon || cuenta.porcentajeTransferencia ? { descuento: [
         cuenta.porcentaje ? `${cuenta.etiqueta || cuenta.porcentaje + "% OFF"}: -$${cuenta.descuento.toLocaleString("es-AR")}` : "",
         cupon ? `código ${cupon.codigo} (${cupon.porcentaje}% OFF): -$${cuenta.descuentoCupon.toLocaleString("es-AR")}` : "",

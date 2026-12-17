@@ -648,6 +648,16 @@ function estadoWhatsapp(w) {
   if (err) return [false, tit, "", `YCloud avisa bien (último mensaje: ${cuando(w.evento)}), pero el reenvío a tu celular falló. ${err}. Si dice algo de 24 horas o "re-engagement", mandale un "hola" al número del local desde tu celular, o cargá la plantilla (WHATSAPP_PLANTILLA_AVISO).`];
   return [true, tit, `Anda: último mensaje de un cliente ${cuando(w.evento)}${w.reenvio ? ", último reenvío a tu celular " + cuando(w.reenvio) : ""}.`, ""];
 }
+// Meta: píxel en la página + API de Conversiones (las ventas le llegan a Meta desde el servidor)
+function estadoMeta(m) {
+  const tit = "Meta · las ventas le llegan a tus anuncios";
+  if (!m.pixel) return [false, tit, "", "No hay número de píxel cargado (productos.js → metaPixel)."];
+  if (!m.capi) return [false, tit, "", "El píxel anda en la página, pero falta la API de Conversiones: sin ella Meta no se entera de las ventas de quienes no vuelven a la tienda después de pagar. Cargá META_CAPI_TOKEN en Vercel (pasos en CONFIGURACION.md, Paso 9)."];
+  const e = m.estado;
+  const cuando = e && e.fecha ? new Date(e.fecha).toLocaleString("es-AR") : "";
+  if (e && !e.ok) return [false, tit, "", `La última venta no le llegó a Meta (${cuando}, pedido ${esc(e.pedido || "")}): ${esc(e.detalle || "")}. Si dice algo del token, generá uno nuevo y cargalo en META_CAPI_TOKEN.`];
+  return [true, tit, (e ? `Anda: la última venta (${esc(e.pedido || "")}) le llegó a Meta el ${cuando}.` : "Listo: cuando entre la próxima venta pagada, se la avisamos a Meta desde el servidor.") + (m.prueba ? " ⚠️ Está en modo prueba (META_TEST_EVENT_CODE): sacalo de Vercel cuando termines de probar." : ""), ""];
+}
 function pintarEstado(cfg) {
   const items = [
     [cfg.mercadoPago, "Mercado Pago", "Cobros online con tarjeta, débito y dinero en cuenta.", "Falta MP_ACCESS_TOKEN en Vercel: sin esto no se puede cobrar."],
@@ -659,6 +669,7 @@ function pintarEstado(cfg) {
     [cfg.zipnova && cfg.baseDeDatos && cfg.envioAutomatico, "Envío automático", "Cada venta pagada crea sola el envío en Zipnova.", "Desactivado: los envíos se crean a mano desde el panel de Zipnova."],
     [cfg.transferencia, "Pago por transferencia (10% OFF)", "El cliente ve tu alias al confirmar el pedido; lo pasás a Pagado cuando llega la plata.", "Falta cargar TRANSFERENCIA_ALIAS (o TRANSFERENCIA_CBU) y TRANSFERENCIA_TITULAR en Vercel: por ahora no aparece la opción."],
     estadoWhatsapp(cfg.whatsapp || {}),
+    estadoMeta(cfg.meta || {}),
     [cfg.emails, "Avisos por email", "Te llega un email con cada venta.", "Falta RESEND_API_KEY y AVISOS_EMAIL: no vas a recibir emails de las ventas."]
   ];
   $("#listaEstado").innerHTML = items.map(([ok, tit, si, no]) => `<div class="check"><span class="ic">${ok ? "✅" : "⚠️"}</span><div><b>${tit}</b><p>${ok ? si : no}</p></div></div>`).join("")

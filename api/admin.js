@@ -182,6 +182,7 @@ module.exports = async function handler(req, res) {
             reenvio: await db.leer(M.pre + "wa:estado:reenvio"),
             error: await db.leer(M.pre + "wa:estado:error")
           },   // último error al cotizar (null = anda bien)
+          meta: { pixel: Boolean(require("./_meta.js").pixelId()), capi: require("./_meta.js").activo(), prueba: Boolean(process.env.META_TEST_EVENT_CODE), estado: await db.leer(M.pre + "meta:estado") },
           emails: Boolean(process.env.RESEND_API_KEY && process.env.AVISOS_EMAIL),
           transferencia: Boolean(process.env.TRANSFERENCIA_ALIAS || process.env.TRANSFERENCIA_CBU)
         }
@@ -248,6 +249,10 @@ module.exports = async function handler(req, res) {
             cambios.envioError = "No se pudo crear el envío automáticamente: crealo desde el panel de Zipnova.";
             aviso = cambios.envioError;
           }
+        }
+        // Meta (API de Conversiones): la transferencia cobrada cuenta como compra para los anuncios (una sola vez)
+        if (body.estado === "pagado" && d.cliente) {
+          await require("./_meta.js").compra({ numero, valor: pedido.total, productos: d.productos, cliente: d.cliente, entrega: d.entrega || {}, nav: d.nav || {} });
         }
         // Club de puntos (Todo20): suma los puntos de la compra a la cuenta del cliente (una sola vez por pedido)
         if (body.estado === "pagado" && d.cliente) {

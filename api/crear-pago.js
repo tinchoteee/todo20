@@ -2,6 +2,7 @@
 // Variable de entorno necesaria en Vercel: MP_ACCESS_TOKEN (credencial de producción de Mercado Pago).
 const M = require("./_marca.js");
 const { armarPedido, leerBody, baseDe } = require("./_pedido.js");
+const { datosNavegador } = require("./_meta.js");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Método no permitido" });
@@ -11,7 +12,7 @@ module.exports = async function handler(req, res) {
   let pedido, preferencia;
   try {
     const base = baseDe(req);
-    pedido = await armarPedido(leerBody(req), base);
+    pedido = await armarPedido(leerBody(req), base, { nav: datosNavegador(req, leerBody(req)) });
     preferencia = {
       items: pedido.items,
       payer: { name: pedido.cliente.nombre, email: pedido.cliente.email },

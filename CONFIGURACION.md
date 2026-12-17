@@ -94,6 +94,18 @@ Para que el editor pueda poner el fondo rosado de estudio a las fotos (también 
 
 Listo: en el editor, al cambiar una foto o cargar un producto, tocá **✨ Cambiar solo el fondo**. Tarda 1 o 2 minutos. Si falta este paso, el editor lo avisa.
 
+## Paso 9 · API de Conversiones de Meta (que Meta vea TODAS las ventas) · una sola vez
+El píxel solo cuenta una compra si el cliente vuelve a la tienda después de pagar en Mercado Pago (muchos cierran la pestaña) y los bloqueadores de anuncios lo frenan. Con este paso, cada venta pagada (también las transferencias que pasás a "Pagado") se la avisa el servidor a Meta, con el email y el teléfono cifrados, y Meta optimiza mejor los anuncios.
+1. Entrá a **business.facebook.com/events_manager** → elegí el píxel **"Nací Reina web"** (804847412723249) → pestaña **Configuración**.
+2. Bajá hasta **API de conversiones** → **Configurar integración directa** (o "Generar token de acceso") → **Generar token**. Copiá el código. No se lo pases a nadie ni lo pegues en un chat.
+3. En **Vercel** → proyecto de Nací Reina → **Settings → Environment Variables** → nueva variable **`META_CAPI_TOKEN`**, pegá el código y **Save**.
+4. **Deployments** → el de arriba de todo → **⋯** → **Redeploy** (para que tome la variable).
+5. Para comprobarlo: en el Administrador de eventos → **Probar eventos** copiá el código de prueba (ej. `TEST12345`), cargalo en Vercel como **`META_TEST_EVENT_CODE`**, redeploy y hacé una compra chica: tiene que aparecer "Purchase" de **Servidor**. Después **borrá** `META_TEST_EVENT_CODE` y redeploy.
+
+El editor (Configuración → "Meta · las ventas le llegan a tus anuncios") dice si anda o cuál fue el último error.
+
+---
+
 ## Dónde se pegan las claves en Vercel
 
 Proyecto → **Settings → Environment Variables**. Después de agregarlas: **Deployments → ⋯ → Redeploy**.

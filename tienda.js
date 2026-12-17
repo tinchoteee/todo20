@@ -53,10 +53,35 @@ const pixelListo = configPublica.then(c => {
   // Sin eventos automáticos: Meta contaba clics en cualquier botón y aparecían miles de "agregar al carrito"
   // que la tienda nunca mandó (2026-10-12). Solo se mide lo que manda medir().
   fbq("set", "autoConfig", false, String(c.metaPixelId));
-  fbq("init", String(c.metaPixelId));
+  // Coincidencias avanzadas: si el cliente ya completó sus datos en el checkout, el píxel se los pasa a Meta
+  // (el código de Meta los cifra antes de mandarlos) para reconocer la venta y mejorar los anuncios.
+  fbq("init", String(c.metaPixelId), datosParaMeta());
   fbq("track", "PageView");
   return true;
 });
+// Meta: fbclid del anuncio (se guarda 90 días) y cookies del píxel. Viajan con el pedido para la API de Conversiones (api/_meta.js).
+const FBC = (() => {
+  const f = new URLSearchParams(location.search).get("fbclid");
+  if (f) escribir("nacireina-fbc", { v: `fb.1.${Date.now()}.${f}`, t: Date.now() });
+  const g = leer("nacireina-fbc", null);
+  return g && Date.now() - g.t < 90 * 864e5 ? g.v : "";
+})();
+const galleta = n => decodeURIComponent((document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")) || [])[1] || "");
+const datosNav = () => ({ fbp: galleta("_fbp"), fbc: galleta("_fbc") || FBC, url: location.origin + location.pathname });
+function datosParaMeta() {
+  const d = leer("nacireina-datos", {}), z = leer("nacireina-cp", {});
+  const llano = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const partes = llano(d.nombre).split(/\s+/).filter(Boolean);
+  let tel = String(d.telefono || "").replace(/\D/g, "").replace(/^0+/, "").replace(/^54/, "");
+  if (tel.length === 11 && tel.startsWith("9")) tel = tel.slice(1);
+  if (tel.length === 12) for (const i of [2, 3, 4]) if (tel.substr(i, 2) === "15") { tel = tel.slice(0, i) + tel.slice(i + 2); break; }
+  if (tel) tel = "54" + tel;
+  const am = { em: llano(d.email), ph: tel, fn: partes[0], ln: partes.slice(1).join(" "), ct: llano(z.localidad || d.localidad).replace(/[^a-z]/g, ""),
+    st: llano(z.provincia).replace(/[^a-z]/g, ""), zp: String(z.cp || "").toLowerCase().replace(/[^a-z0-9]/g, ""), external_id: llano(d.email) };
+  Object.keys(am).forEach(k => { if (!am[k]) delete am[k]; });
+  if (Object.keys(am).length) am.country = "ar";
+  return am;
+}
 const medir = (evento, datos, id) => { medirGoogle(evento, datos, id); return pixelListo.then(ok => { if (ok) fbq("track", evento, { currency: "ARS", ...datos }, id ? { eventID: id } : undefined); }); };
 // Google Tag Manager (index.html): los mismos momentos con los nombres de Google Analytics 4
 // (view_item, add_to_cart, begin_checkout, purchase, search). En GTM se usan con un activador "Evento personalizado".
@@ -763,11 +788,14 @@ function datosPedido() {
     cliente: { nombre: val("ckNombre"), telefono: val("ckTel"), email: val("ckEmail"), dni: val("ckDni") },
     entrega: { opcion: o.id, sucursal: ck.sucursal ? ck.sucursal.id : null, cp: val("ckCP"), provincia: $("#ckProv").value,
       localidad: val("ckLoc"), calle: val("ckCalle"), numero: val("ckNum"), piso: val("ckPiso") }
+,
+    nav: datosNav()
   };
 }
 function recordarPedido(numero, total, cliente) {
   escribir("nacireina-ultimo-pedido", {
     numero, total,
+    productos: carrito.map(i => ({ id: String(i.id), quantity: i.cant })),
     lineas: carrito.map(i => `${i.cant} x ${producto(i.id).nombre} - ${detalleItem(i)}`),
     cliente, entrega: $("#res2").textContent, local: ck.opcion.tipo === "local"
   });
@@ -1027,7 +1055,10 @@ document.querySelectorAll("[data-gratis]").forEach(el => { el.textContent = ENVI
   }
   if (estado === "aprobado") {
     tit = "¡Gracias por tu compra!";
-    if (ult) medir("Purchase", { value: ult.total, content_type: "product" }, ult.numero);
+    if (ult) {
+      const cont = ult.productos || [];
+      medir("Purchase", { value: ult.total, content_type: "product", content_ids: [...new Set(cont.map(c => c.id))], contents: cont, num_items: cont.reduce((a, c) => a + c.quantity, 0) }, ult.numero);
+    }
     cuerpo = `<img class="isotipo-grande" src="img/isotipo.svg" alt="" style="margin:0"><p style="margin:0">Recibimos tu pago${ult ? ` del pedido <b>${esc(ult.numero)}</b>` : ""}.</p>`;
     if (ult) {
       const pasos = ult.local

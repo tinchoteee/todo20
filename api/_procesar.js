@@ -131,6 +131,8 @@ async function procesarPagoAprobado(pago) {
   if (cliente.email) await require("./carrito.js").cancelarRecordatorio(cliente.email, { compro: true });
   // Y unos días después se le pide su opinión
   await require("./_opiniones.js").pedirOpinion({ numero, email: cliente.email, nombre: cliente.nombre, productos: m.productos, retiro: entrega.tipo === "local" });
+  // Meta (API de Conversiones): la venta le llega a Meta aunque el cliente no vuelva a la tienda
+  await require("./_meta.js").compra({ numero, valor: pago.transaction_amount, productos: m.productos, cliente, entrega, nav: m.nav || {} });
   // Club de puntos (Todo20): la compra de la página suma puntos sola, por el celular del cliente
   const club = await require("./_puntos.js").sumarPorCompraWeb({ numero, telefono: cliente.telefono, monto: m.subtotal });
 

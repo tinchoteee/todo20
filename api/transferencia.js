@@ -6,6 +6,7 @@ const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const db = require("./_db.js");
 const { armarPedido, leerBody, baseDe } = require("./_pedido.js");
+const { datosNavegador } = require("./_meta.js");
 const { moverStock, mandarEmail, textoEntrega, esc, pesos } = require("./_procesar.js");
 
 const datosCuenta = () => {
@@ -27,7 +28,7 @@ module.exports = async function handler(req, res) {
   if (n > 5) return res.status(429).json({ error: "Hiciste varios pedidos seguidos. Escribinos por WhatsApp y te ayudamos." });
 
   let pedido;
-  try { pedido = await armarPedido(leerBody(req), baseDe(req), { transferencia: true }); }
+  try { pedido = await armarPedido(leerBody(req), baseDe(req), { transferencia: true, nav: datosNavegador(req, leerBody(req)) }); }
   catch (err) { return res.status(400).json({ error: err.message || "Revisá los datos del pedido." }); }
 
   const m = pedido.metadata;
@@ -36,7 +37,7 @@ module.exports = async function handler(req, res) {
     numero: pedido.numero, fecha: new Date().toISOString(), total: pedido.total, metodo: "transferencia",
     cliente: pedido.cliente, detalle, estado: "esperando-transferencia",
     entrega: { ...pedido.entrega, zipnova: undefined },
-    datos: { productos: m.productos, entrega: pedido.entrega, cliente: pedido.cliente, subtotal: m.subtotal },   // para crear el envío al confirmar
+    datos: { productos: m.productos, entrega: pedido.entrega, cliente: pedido.cliente, subtotal: m.subtotal, nav: m.nav },   // para crear el envío al confirmar
     stockReservado: true
   };
   const stock = await moverStock(m.productos, pedido.numero);   // se reservan los pares mientras espera el pago
