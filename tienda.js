@@ -137,6 +137,10 @@ let carrito = leer("nacireina-carrito", []).filter(i => producto(i.id) && produc
 const subtotal = () => carrito.reduce((a, i) => a + precioDe(producto(i.id), i.color) * i.cant, 0);
 // Descuento por monto (ver "descuento" en productos.js): misma cuenta que hace el servidor al cobrar
 const DESCUENTO = CATALOGO.descuento || { desde: 0, porcentaje: 0 };
+// Promo por pares ("llevá 2, ahorrá 10%", productos.js → descuento.pack). Si no se suma al descuento por monto y es igual
+// o mayor, el de monto ya no se anuncia (cualquiera que llegue a ese monto ya tiene el de pares).
+const PACK = aplicarAjustes.pack(DESCUENTO);
+const MONTO_VISIBLE = DESCUENTO.desde > 0 && DESCUENTO.porcentaje > 0 && !(PACK && !PACK.sumar && PACK.porcentaje >= DESCUENTO.porcentaje);
 // Código de descuento (productos.js → cupones): se guarda en el navegador; también llega con ?cupon=CODIGO
 let cupon = null;
 const cuenta = extra => aplicarAjustes.conDescuento(carrito.map(i => ({ precio: precioDe(producto(i.id), i.color), cant: i.cant })), DESCUENTO, extra, cupon ? cupon.porcentaje : 0);
@@ -249,9 +253,10 @@ function pintarCarrito() {
   const cta = cuenta();
   $("#subtotal").textContent = sinPrecio ? (sub ? pesos(cta.total) + " + a consultar" : "A consultar") : pesos(cta.total);
   $("#filaDescuento").hidden = !cta.porcentaje && !cta.porcentajeCupon;
-  $("#filaDescuento").innerHTML = (cta.porcentaje ? `<div><span>Descuento ${cta.porcentaje}% OFF</span><span>−${pesos(cta.descuento)}</span></div>` : "")
+  $("#filaDescuento").innerHTML = (cta.porcentaje ? `<div><span>Descuento ${esc(cta.etiqueta)}</span><span>−${pesos(cta.descuento)}</span></div>` : "")
     + (cta.porcentajeCupon ? `<div><span>Código ${esc(cupon.codigo)} (${cta.porcentajeCupon}% OFF)</span><span>−${pesos(cta.descuentoCupon)}</span></div>` : "");
   pintarBarraBeneficios(sub);
+  pintarAvisoPack(cta);
   $("#notaConsultar").hidden = !hayConsultar();
   $("#notaConsultar").textContent = carrito.some(i => problemaItem(i) === "Se agotó")
     ? "Hay productos que se agotaron. Sacalos del carrito para seguir con la compra."
@@ -262,11 +267,22 @@ function pintarCarrito() {
   let t = "¡Hola " + MARCA.nombre + "! Quiero consultar por:\n\n" + carrito.map(i => `• ${i.cant} x ${producto(i.id).nombre} - ${detalleItem(i)}`).join("\n");
   $("#waCarrito").href = wa(t);
 }
+// Promo por pares en el carrito: "Sumá 1 par más y tenés 10% OFF" / "¡Tenés 10% OFF por llevar 2 pares!"
+function pintarAvisoPack(cta) {
+  const box = $("#avisoPack"); if (!box) return;
+  const n = cta.pares || 0;
+  box.hidden = !PACK || !n;
+  if (box.hidden) return;
+  const falta = PACK.pares - n;
+  box.innerHTML = falta > 0
+    ? `🎁 Sumá <b>${falta} par${falta > 1 ? "es" : ""} más</b> y tenés <b>${PACK.porcentaje}% OFF</b> en todos.`
+    : cta.porcentajePack ? `🎁 <b>¡Tenés ${PACK.porcentaje}% OFF por llevar ${n} pares!</b>` : `🎁 Ya llevás ${n} pares: tenés el mejor descuento aplicado.`;
+}
 // Barra de beneficios del carrito: se llena a medida que se suman productos (envío gratis y descuento)
 function pintarBarraBeneficios(sub) {
   const metas = [];
   if (ENVIO.gratisDesde > 0) metas.push({ monto: ENVIO.gratisDesde, texto: "envío gratis", logrado: "¡Tenés envío gratis!", ic: "🚚" });
-  if (DESCUENTO.desde > 0) metas.push({ monto: DESCUENTO.desde, texto: `${DESCUENTO.porcentaje}% OFF`, logrado: `¡Tenés ${DESCUENTO.porcentaje}% OFF en tu compra!`, ic: "🏷️" });
+  if (MONTO_VISIBLE) metas.push({ monto: DESCUENTO.desde, texto: `${DESCUENTO.porcentaje}% OFF`, logrado: `¡Tenés ${DESCUENTO.porcentaje}% OFF en tu compra!`, ic: "🏷️" });
   metas.sort((a, b) => a.monto - b.monto);
   $("#barraGratis").hidden = !metas.length;
   if (!metas.length) return;
@@ -489,6 +505,11 @@ function pintarProducto() {
 
   const llega = !p.agotado && tienePrecio ? fechaLlegada() : "";
   $("#pLlega").hidden = !llega; $("#pLlega").innerHTML = llega ? `🚚 ${llega} <span>(estimado, por correo)</span>` : "";
+  // ¿Llega para las fiestas? (productos.js → fiestas) y promo por pares
+  const fi = !p.agotado && tienePrecio ? textoFiestasProducto() : "";
+  $("#pFiestas").hidden = !fi; $("#pFiestas").innerHTML = fi;
+  $("#pPack").hidden = !(PACK && tienePrecio && !p.agotado);
+  if (PACK) $("#pPack").innerHTML = `🎁 <b>Llevá ${PACK.pares} pares y ahorrá ${PACK.porcentaje}%</b> en los dos. Combinalos como quieras.`;
 
   const consulta = `¡Hola ${MARCA.nombre}! Quiero consultar por ${p.nombre}${colSel ? " color " + colSel.nombre : ""}${sel.talle ? " talle " + sel.talle : ""}.`;
   const botonWa = texto => `<a class="btn btn-wa${tienePrecio ? "" : " lleno"}" href="${wa(consulta)}" target="_blank" rel="noopener">${texto}</a>`;
@@ -603,7 +624,7 @@ function pintarCheckout() {
   const envio = ck.opcion ? ck.opcion.precio : null;
   const cta = cuenta();
   $("#resCuentas").innerHTML = `<div><span>Subtotal</span><span>${pesos(cta.subtotal)}</span></div>
-    ${cta.porcentaje ? `<div class="gratis"><span>Descuento ${cta.porcentaje}% OFF</span><span>−${pesos(cta.descuento)}</span></div>` : ""}
+    ${cta.porcentaje ? `<div class="gratis"><span>Descuento ${esc(cta.etiqueta)}</span><span>−${pesos(cta.descuento)}</span></div>` : ""}
     ${cta.porcentajeCupon ? `<div class="gratis"><span>Código ${esc(cupon.codigo)} (${cta.porcentajeCupon}% OFF)</span><span>−${pesos(cta.descuentoCupon)}</span></div>` : ""}
     <div><span>Envío</span><span>${envio == null ? '<span style="color:var(--tinta-2)">Se calcula en el paso 2</span>' : envio ? pesos(envio) : '<span class="gratis">Gratis</span>'}</span></div>
     <div class="tot"><span>Total</span><span>${pesos(cta.total + (envio || 0))}</span></div>`;
@@ -896,10 +917,59 @@ document.addEventListener("keydown", e => {
   if (!$("#resultado").hidden) $("#resultado").hidden = true; else cerrarCarrito();
 });
 
+// ---------- Fiestas: "¿llega antes de Navidad?" y cuenta regresiva (productos.js → fiestas) ----------
+// Idea de un reel que mandó el dueño (2026-12-17): lo primero que pregunta el cliente en diciembre es si llega a tiempo.
+// Hasta envioHasta: "comprá hasta el … y te llega"; después y hasta retiroHasta: "comprá online y retiralo en el local".
+const FIESTAS = CATALOGO.fiestas || null;
+function etapaFiestas(ahora) {
+  if (!FIESTAS) return null;
+  const t = ahora || Date.now(), e = Date.parse(FIESTAS.envioHasta), r = Date.parse(FIESTAS.retiroHasta);
+  if (e && t < e) return { tipo: "envio", hasta: e };
+  if (r && t < r && CATALOGO.local && CATALOGO.local.direccion) return { tipo: "retiro", hasta: r };
+  return null;
+}
+// "sábado 19/12" en hora argentina (aunque el cliente tenga la compu en otra zona)
+function diaAR(ms) {
+  const f = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long", day: "numeric", month: "numeric" }).formatToParts(new Date(ms));
+  const v = k => (f.find(x => x.type === k) || {}).value;
+  return `${v("weekday")} ${v("day")}/${v("month")}`;
+}
+function textoFiestasProducto() {
+  const et = etapaFiestas(); if (!et) return "";
+  const em = esc(FIESTAS.emoji || "🎁"), nom = esc(FIESTAS.nombre || "las fiestas");
+  return et.tipo === "envio"
+    ? `${em} <b>Llega antes de ${nom}</b> comprando hasta el <b>${diaAR(et.hasta)}</b>. Si no, retiralo gratis en el local.`
+    : `${em} <b>¿Lo querés para ${nom}?</b> Comprá online y retiralo gratis en el local (${esc(CATALOGO.local.direccion)}) hasta el ${diaAR(et.hasta)}.`;
+}
+{
+  const bar = $("#fiestas");
+  const relojTxt = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), dos = n => String(n).padStart(2, "0");
+    return `${d ? d + "d " : ""}${dos(Math.floor(s % 86400 / 3600))}:${dos(Math.floor(s % 3600 / 60))}:${dos(s % 60)}`; };
+  let etapa = null;
+  const pintar = () => {
+    const et = etapaFiestas();
+    if (!bar) return;
+    if (!et) { bar.hidden = true; return; }
+    if (!etapa || etapa.tipo !== et.tipo) {
+      etapa = et;
+      const em = esc(FIESTAS.emoji || "🎁"), nom = esc(FIESTAS.nombre || "las fiestas");
+      const promo = PACK ? `<span class="fi-promo">🎁 ${PACK.porcentaje}% OFF llevando ${PACK.pares} pares</span>` : "";
+      bar.innerHTML = (et.tipo === "envio"
+        ? `<span>${em} <b>Comprá hasta el ${diaAR(et.hasta)}</b> y te llega antes de ${nom}</span>`
+        : `<span>${em} <b>¿Llegás a ${nom}?</b> Comprá online y retiralo gratis en el local hasta el ${diaAR(et.hasta)}</span>`)
+        + `<span class="fi-reloj" aria-label="Tiempo que queda">Quedan <b data-reloj></b></span>` + promo;
+      bar.hidden = false;
+    }
+    const r = bar.querySelector("[data-reloj]"); if (r) r.textContent = relojTxt(et.hasta - Date.now());
+  };
+  pintar();
+  if (FIESTAS) setInterval(() => { if (!document.hidden) pintar(); }, 1000);
+}
+
 // ---------- Textos que dependen de la configuración ----------
 if (ENVIO.gratisDesde > 0) {
   const pctTransf = Number((CATALOGO.transferencia || {}).porcentaje) || 0;
-  $("#aviso").innerHTML = `<b>Envío gratis</b> desde ${pesos(ENVIO.gratisDesde)}${DESCUENTO.desde > 0 ? ` · <b>${DESCUENTO.porcentaje}% OFF</b> desde ${pesos(DESCUENTO.desde)}` : ""}${pctTransf ? ` · <b>${pctTransf}% OFF</b> con transferencia` : ""} · Envíos a todo el país`;
+  $("#aviso").innerHTML = `<b>Envío gratis</b> desde ${pesos(ENVIO.gratisDesde)}${PACK ? ` · <b>${PACK.porcentaje}% OFF</b> llevando ${PACK.pares} pares` : ""}${MONTO_VISIBLE ? ` · <b>${DESCUENTO.porcentaje}% OFF</b> desde ${pesos(DESCUENTO.desde)}` : ""}${pctTransf ? ` · <b>${pctTransf}% OFF</b> con transferencia` : ""} · Envíos a todo el país`;
   $("#pGratis").textContent = `Envío gratis en compras desde ${pesos(ENVIO.gratisDesde)}.`;
   $("#ventajaEnvio").textContent = `Gratis desde ${pesos(ENVIO.gratisDesde)}. A domicilio o a sucursal.`;
 }
@@ -916,7 +986,8 @@ if (WHATSAPP) $("#flotante").href = wa("¡Hola " + MARCA.nombre + "! Tengo una c
   const fotos = [...document.querySelectorAll(".hero-fotos img")];
   const promos = [
     ENVIO.gratisDesde > 0 && { b: `<em>Envío gratis</em> desde ${pesos(ENVIO.gratisDesde)}` },
-    DESCUENTO.desde > 0 && DESCUENTO.porcentaje > 0 && { b: `<em>${DESCUENTO.porcentaje}% OFF</em> desde ${pesos(DESCUENTO.desde)}`, s: "Sumá a tu carrito y obtené beneficios" },
+    PACK ? { b: `<em>${PACK.porcentaje}% OFF</em> llevando ${PACK.pares} pares`, s: "Ideal para regalar (y regalarte)" }
+      : MONTO_VISIBLE && { b: `<em>${DESCUENTO.porcentaje}% OFF</em> desde ${pesos(DESCUENTO.desde)}`, s: "Sumá a tu carrito y obtené beneficios" },
     pctTransf > 0 && { b: `<em>${pctTransf}% OFF</em> con transferencia`, s: "Hacemos envíos a todo el país" }
   ].map((p, i) => p && { ...p, foto: fotos[i] }).filter(Boolean);
   fotos.forEach(f => { if (!promos.some(p => p.foto === f)) f.remove(); });
@@ -1325,7 +1396,8 @@ function pintarPortadaNR() {
   const pctTransf = Number((CATALOGO.transferencia || {}).porcentaje) || 0;
   const items = [
     ENVIO.gratisDesde > 0 && `<b>Envío gratis</b> desde ${pesos(ENVIO.gratisDesde)}`,
-    DESCUENTO.desde > 0 && DESCUENTO.porcentaje > 0 && `<b>${DESCUENTO.porcentaje}% OFF</b> desde ${pesos(DESCUENTO.desde)}`,
+    PACK && `<b>${PACK.porcentaje}% OFF</b> llevando ${PACK.pares} pares`,
+    MONTO_VISIBLE && `<b>${DESCUENTO.porcentaje}% OFF</b> desde ${pesos(DESCUENTO.desde)}`,
     pctTransf > 0 && `<b>${pctTransf}% OFF</b> con transferencia`,
     "Envíos a <b>todo el país</b>"
   ].filter(Boolean);

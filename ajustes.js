@@ -93,11 +93,28 @@
     return { codigo: c, porcentaje: Number(k.porcentaje), hasta: k.hasta || "" };
   };
   // Orden: descuento por monto → código de descuento (cupon, %) → transferencia (extra, %). Nunca al envío.
+  // Promo por pares (cfg.pack = { pares: 2, porcentaje: 10, sumar: false }): llevando esa cantidad de pares o más,
+  // porcentaje OFF en los productos. sumar:false = no se suma al descuento por monto (se aplica el mayor de los dos);
+  // sumar:true = se aplican los dos, uno después del otro. Devuelve en "etiqueta" el texto para mostrar.
+  aplicarAjustes.pack = cfg => {
+    const k = cfg && cfg.pack;
+    return k && Number(k.pares) > 1 && Number(k.porcentaje) > 0 ? { pares: Number(k.pares), porcentaje: Number(k.porcentaje), sumar: Boolean(k.sumar) } : null;
+  };
   aplicarAjustes.conDescuento = function (lineas, cfg, extra, cupon) {
     const subtotal = lineas.reduce((a, l) => a + l.precio * l.cant, 0);
-    const pct = cfg && cfg.desde > 0 && subtotal >= cfg.desde ? Number(cfg.porcentaje) || 0 : 0;
+    const pctM = cfg && cfg.desde > 0 && subtotal >= cfg.desde ? Number(cfg.porcentaje) || 0 : 0;
+    const pk = aplicarAjustes.pack(cfg);
+    const pares = lineas.reduce((a, l) => a + (Number(l.cant) || 0), 0);
+    const pctP = pk && pares >= pk.pares ? pk.porcentaje : 0;
+    // Uno solo (el mayor) o los dos juntos, según pack.sumar
+    const etapas = pk && pk.sumar ? [pctM, pctP].filter(Boolean) : [Math.max(pctM, pctP)].filter(Boolean);
+    const pct = Math.round((100 - etapas.reduce((a, x) => a * (100 - x) / 100, 100)) * 100) / 100;
+    const porPack = pctP > 0 && (pk.sumar || pctP >= pctM);
+    const porMonto = pctM > 0 && (!pk || pk.sumar || pctM > pctP);
+    const etiqueta = !pct ? "" : porPack && porMonto ? `${pctM}% + ${pctP}% OFF (${pk.pares} pares)`
+      : porPack ? `${pctP}% OFF (${pk.pares} pares)` : `${pctM}% OFF`;
     const suma = ps => Math.round(ps.reduce((a, p, i) => a + p * lineas[i].cant, 0) * 100) / 100;
-    const conMonto = lineas.map(l => Math.round(l.precio * (100 - pct)) / 100);
+    const conMonto = lineas.map(l => Math.round(etapas.reduce((v, x) => v * (100 - x) / 100, l.precio) * 100) / 100);
     const totalMonto = suma(conMonto);
     const pctC = Number(cupon) > 0 ? Number(cupon) : 0;
     const conCupon = pctC ? conMonto.map(p => Math.round(p * (100 - pctC)) / 100) : conMonto;
@@ -105,7 +122,7 @@
     const pctT = Number(extra) > 0 ? Number(extra) : 0;
     const precios = pctT ? conCupon.map(p => Math.round(p * (100 - pctT)) / 100) : conCupon;
     const total = suma(precios);
-    return { subtotal, porcentaje: pct, descuento: Math.round((subtotal - totalMonto) * 100) / 100,
+    return { subtotal, porcentaje: pct, etiqueta, pares, porcentajePack: porPack ? pctP : 0, descuento: Math.round((subtotal - totalMonto) * 100) / 100,
       porcentajeCupon: pctC, descuentoCupon: Math.round((totalMonto - totalCupon) * 100) / 100,
       porcentajeTransferencia: pctT, descuentoTransferencia: Math.round((totalCupon - total) * 100) / 100, total, precios };
   };

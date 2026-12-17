@@ -51,6 +51,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script>try { if (sessionStorage.getItem("nr-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("sin-intro"); else sessionStorage.setItem("nr-intro", "1"); } catch (e) { document.documentElement.classList.add("sin-intro"); }</script>
 <div class="avance" aria-hidden="true"><i id="avance"></i></div>
 
+<div class="fiestas" id="fiestas" hidden></div>
 <div class="aviso" id="aviso">Envíos a <b>todo el país</b> · Pagá con Mercado Pago</div>
 
 <header class="top">
@@ -216,6 +217,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div class="precio" id="pPrecio"></div>
           <p class="precio-transf" id="pTransf" hidden></p>
           <p class="llega" id="pLlega" hidden></p>
+          <p class="fiestas-prod" id="pFiestas" hidden></p>
+          <p class="pack-prod" id="pPack" hidden></p>
           <p class="desc" id="pDesc"></p>
           <div id="pColoresBox">
             <div class="lbl">Color <span id="pColorNombre"></span></div>
@@ -386,6 +389,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div class="panel-b" id="items"></div>
   <div class="panel-f" id="panelF" hidden>
     <div class="barra-gratis" id="barraGratis"></div>
+    <p class="aviso-pack" id="avisoPack" hidden></p>
     <div class="total descuento" id="filaDescuento" hidden></div>
     <div class="total"><span>Subtotal</span><span id="subtotal">$0</span></div>
     <p class="aviso-transf" data-aviso-transf hidden></p>

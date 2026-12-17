@@ -42,13 +42,13 @@ async function armarPedido(body, base, { transferencia = false } = {}) {
   }
   if (opcion.zipnova) entrega.zipnova = opcion.zipnova;
 
-  // Descuento por monto (10% desde $220.000): se aplica a cada producto, no al envío
+  // Descuento por monto (10% desde $220.000) o por pares (descuento.pack): se aplica a cada producto, no al envío
   const pctTransf = transferencia ? Number((CATALOGO.transferencia || {}).porcentaje) || 0 : 0;
   // Código de descuento: se valida acá contra productos.js (si no existe, no se aplica)
   const codigo = aplicarAjustes.normalizarCupon(body.cupon).slice(0, 30);
   const cupon = codigo ? aplicarAjustes.cupon(codigo, require("crypto").createHash("sha256").update("nacireina:" + codigo).digest("hex"), CATALOGO.cupones) : null;
   const cuenta = aplicarAjustes.conDescuento(lineas.map(l => ({ precio: l.precio, cant: l.cant })), CATALOGO.descuento, pctTransf, cupon ? cupon.porcentaje : 0);
-  const off = [cuenta.porcentaje ? `${cuenta.porcentaje}% OFF` : "", cupon ? `código ${cupon.codigo}` : "", cuenta.porcentajeTransferencia ? `${cuenta.porcentajeTransferencia}% OFF transferencia` : ""].filter(Boolean).join(" + ");
+  const off = [cuenta.porcentaje ? (cuenta.porcentajePack ? `${cuenta.porcentaje}% OFF ${cuenta.pares} pares` : `${cuenta.porcentaje}% OFF`) : "", cupon ? `código ${cupon.codigo}` : "", cuenta.porcentajeTransferencia ? `${cuenta.porcentajeTransferencia}% OFF transferencia` : ""].filter(Boolean).join(" + ");
   const items = lineas.map((l, i) => ({
     id: String(l.producto.id),
     title: `${l.producto.nombre}${l.color ? " - " + l.color.nombre : ""} - Talle ${l.talle}${off ? ` (${off})` : ""}`,
@@ -67,7 +67,7 @@ async function armarPedido(body, base, { transferencia = false } = {}) {
       productos: lineas.map(l => ({ id: l.producto.id, color: l.color ? l.color.id : "", talle: l.talle, cant: l.cant })), subtotal: cuenta.total,
       ...(cupon ? { cupon: cupon.codigo } : {}),
       ...(cuenta.porcentaje || cupon || cuenta.porcentajeTransferencia ? { descuento: [
-        cuenta.porcentaje ? `${cuenta.porcentaje}% OFF: -$${cuenta.descuento.toLocaleString("es-AR")}` : "",
+        cuenta.porcentaje ? `${cuenta.etiqueta || cuenta.porcentaje + "% OFF"}: -$${cuenta.descuento.toLocaleString("es-AR")}` : "",
         cupon ? `código ${cupon.codigo} (${cupon.porcentaje}% OFF): -$${cuenta.descuentoCupon.toLocaleString("es-AR")}` : "",
         cuenta.porcentajeTransferencia ? `${cuenta.porcentajeTransferencia}% OFF por transferencia: -$${cuenta.descuentoTransferencia.toLocaleString("es-AR")}` : ""
       ].filter(Boolean).join(" · ") } : {}) }

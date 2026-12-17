@@ -22,7 +22,14 @@
 
   // Descuento por monto: cuando los productos suman "desde" o más, se descuenta "porcentaje" a cada producto.
   // (No se aplica al envío.) desde: 0 = sin descuento.
-  descuento: { desde: 220000, porcentaje: 10 },
+  // pack: promo por pares (2026-12-17, idea de un reel que mandó el dueño: "llevá 2, ahorrá 10%"). Llevando "pares" o más,
+  // "porcentaje" OFF en los productos. sumar: false = no se suma al de monto (se aplica el mayor). Para sacarla: borrar "pack".
+  descuento: { desde: 220000, porcentaje: 10, pack: { pares: 2, porcentaje: 10, sumar: false } },
+  // Fiestas (2026-12-17, mismo reel): franja arriba con cuenta regresiva y aviso "llega antes de Navidad" en cada producto.
+  // envioHasta: última compra con envío por correo que llega para la fecha (con los días de diasEstimados.min).
+  // retiroHasta: después de envioHasta se ofrece comprar online y retirar en el local hasta esta hora.
+  // Pasada retiroHasta no se muestra nada. Para la próxima fecha (Reyes, Día de la Madre): cambiar nombre y fechas.
+  fiestas: { nombre: "Navidad", emoji: "🎄", envioHasta: "2026-12-19T23:59:00-03:00", retiroHasta: "2026-12-24T20:00:00-03:00" },
   // Descuento extra por pagar con transferencia bancaria (sobre los productos, después del de monto).
   // Los datos de la cuenta (alias, CBU, titular) se cargan en Vercel: TRANSFERENCIA_ALIAS, TRANSFERENCIA_CBU, TRANSFERENCIA_TITULAR.
   transferencia: { porcentaje: 10 },

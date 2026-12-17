@@ -59,6 +59,7 @@ function htmlRecordatorio({ nombre, lineas, link, baja }) {
     </tr>`).join("");
   const beneficios = [
     t && t.porcentaje ? `${t.porcentaje}% OFF pagando con transferencia` : "",
+    CATALOGO.descuento && CATALOGO.descuento.pack ? `${CATALOGO.descuento.pack.porcentaje}% OFF llevando ${CATALOGO.descuento.pack.pares} pares` : "",
     e && e.gratisDesde ? `Envío gratis desde ${pesos(e.gratisDesde)}` : "",
     "Cambios dentro de los 30 días"
   ].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("");
