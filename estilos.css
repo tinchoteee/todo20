@@ -12,7 +12,7 @@
   --ok:#1E8A4C;
   --error:#C62828;
   --mp:#009EE3;
-  --wa:#1FA855;
+  --wa:#15803D;
   --display:"DM Serif Display", Georgia, "Times New Roman", serif;
   --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -40,7 +40,7 @@ h2{font-size:clamp(26px,4vw,34px)}
 .btn-rosa:hover{background:var(--rosa-osc)}
 .btn-mp{background:var(--mp);color:var(--blanco);flex-direction:column;gap:0;border-radius:14px}
 .btn-mp:hover{background:#0079B0}
-.btn-wa{background:var(--blanco);color:#128C4A;border:1.5px solid var(--wa)}
+.btn-wa{background:var(--blanco);color:#15803D;border:1.5px solid var(--wa)}
 .btn-wa.lleno{background:var(--wa);color:var(--blanco)}
 .btn-borde{background:var(--blanco);color:var(--tinta);border:1.5px solid var(--borde)}
 .btn-borde:hover{border-color:var(--tinta)}
@@ -140,7 +140,7 @@ section.bloque{padding-block:40px 8px}
 .swatch{width:40px;height:40px;border-radius:50%;background:var(--sw);border:3px solid var(--blanco);box-shadow:0 0 0 1.5px var(--borde);padding:0}
 .swatch[aria-pressed="true"]{box-shadow:0 0 0 2.5px var(--tinta)}
 .talles{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
-.talle{height:48px;border:1.5px solid var(--borde);background:var(--blanco);border-radius:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.talle{height:48px;border:1.5px solid var(--borde);background:var(--blanco);border-radius:10px;font-weight:600;font-variant-numeric:tabular-nums;transition:transform .14s cubic-bezier(.23,1,.32,1),border-color .15s,background .15s}
 .talle:hover{border-color:var(--tinta)}
 .talle[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--blanco)}
 .talle:disabled,.talle.sin{color:#B9A9B2;background:var(--gris) linear-gradient(to top right,transparent calc(50% - 1px),#CDBFC6 50%,transparent calc(50% + 1px));border-color:var(--borde);cursor:not-allowed}
@@ -167,7 +167,7 @@ section.bloque{padding-block:40px 8px}
 .campo label{font-weight:600;font-size:14px}
 .campo label small{font-weight:400;color:var(--tinta-2)}
 input.in,select.in{width:100%;border:1.5px solid var(--borde);border-radius:10px;padding:12px 13px;background:var(--blanco)}
-input.in:focus,select.in:focus{border-color:var(--tinta);outline:none}
+input.in:focus,select.in:focus{border-color:var(--tinta);outline:none;box-shadow:0 0 0 3px rgba(224,21,127,.18)}
 input.in.mal{border-color:var(--error)}
 .fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fila3{display:grid;grid-template-columns:1.6fr .7fr 1fr;gap:10px}
@@ -189,7 +189,7 @@ footer .pie-ig{display:inline-flex;align-items:center;gap:6px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
 .pie-marca{display:flex;align-items:center;gap:12px}
 .pie-links{display:flex;flex-wrap:wrap;gap:6px 18px}
-.pie-links a,.pie-links button{color:#F6E6DA;background:none;border:0;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.pie-links a,.pie-links button{color:#F6E6DA;background:none;border:0;padding:8px 0;min-height:44px;display:inline-flex;align-items:center;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .pie-final{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.15);font-size:13px;opacity:.8}
 .faq{display:grid;gap:10px}
 .faq details{border:1px solid var(--borde);border-radius:14px;padding:0 18px;background:var(--blanco)}
@@ -526,12 +526,12 @@ body.con-barra .flotante{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
    EFECTOS IMPONENTES (2026-11, como POWER UP)
    Portada 3D con corona de oro (portada3d.js), intro con el logo, barra de avance, cintas que se doblan.
    ========================================================= */
-.intro{position:fixed;inset:0;z-index:200;background:var(--tinta);display:grid;place-content:center;justify-items:center;gap:22px;pointer-events:none;animation:introSale .6s cubic-bezier(.7,0,.3,1) .8s forwards}
+.intro{position:fixed;inset:0;z-index:200;background:var(--tinta);display:grid;place-content:center;justify-items:center;gap:22px;pointer-events:none;animation:introSale .45s cubic-bezier(.7,0,.3,1) .5s forwards}
 .sin-intro .intro{display:none}
-.intro-logo{background:var(--blanco);border-radius:26px;padding:16px;width:min(240px,56vw);transform:scale(.7);opacity:0;animation:introLogo .7s cubic-bezier(.2,.9,.25,1) .05s forwards;box-shadow:0 0 80px rgba(224,21,127,.55)}
+.intro-logo{background:var(--blanco);border-radius:26px;padding:16px;width:min(240px,56vw);transform:scale(.7);opacity:0;animation:introLogo .45s cubic-bezier(.2,.9,.25,1) .05s forwards;box-shadow:0 0 80px rgba(224,21,127,.55)}
 .intro-logo img{width:100%;height:auto;display:block}
 .intro-barra{width:min(220px,50vw);height:3px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
-.intro-barra i{display:block;height:100%;background:linear-gradient(90deg,var(--rosa),#F2C46B);transform-origin:left;transform:scaleX(0);animation:introCarga .7s cubic-bezier(.6,0,.2,1) .05s forwards}
+.intro-barra i{display:block;height:100%;background:linear-gradient(90deg,var(--rosa),#F2C46B);transform-origin:left;transform:scaleX(0);animation:introCarga .45s cubic-bezier(.6,0,.2,1) .05s forwards}
 @keyframes introLogo{to{transform:none;opacity:1}}
 @keyframes introCarga{to{transform:none}}
 @keyframes introSale{to{opacity:0;visibility:hidden;transform:translateY(-4%)}}
@@ -623,7 +623,7 @@ body.con-portada-nr .hero{display:none}
 .nr-par:hover,.nr-par:focus-visible{transform:rotate(0) translateY(-10px) scale(1.04);z-index:5;box-shadow:0 26px 50px rgba(90,6,50,.24)}
 .nr-sello{position:absolute;left:0;bottom:2%;width:104px;height:104px;z-index:4;display:grid;place-items:center;background:var(--rosa);color:#fff;border-radius:50%;box-shadow:0 10px 24px rgba(224,21,127,.35)}
 .nr-sello svg{position:absolute;inset:0;width:100%;height:100%;animation:nrGiro 16s linear infinite}
-.nr-sello text{fill:#fff;font-size:10.5px;font-weight:700;letter-spacing:.2em;font-family:var(--body)}
+.nr-sello text{fill:#fff;font-size:10.5px;font-weight:700;letter-spacing:0;font-family:var(--body)}
 .nr-sello b{font-size:30px;line-height:1}
 @keyframes nrGiro{to{transform:rotate(360deg)}}
 .nr-banda{position:relative;background:var(--tinta);color:#fff;display:flex;justify-content:center;align-items:center;gap:14px 18px;flex-wrap:wrap;padding:12px 16px;font-size:14px}
@@ -696,3 +696,25 @@ body.con-portada-nr .hero{display:none}
 .pack-prod{background:var(--rosa-suave);border:1.5px dashed var(--rosa)}
 .aviso-pack{margin:0 0 8px;background:var(--rosa-suave);border:1.5px dashed var(--rosa);color:var(--tinta);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4}
 .aviso-pack[hidden]{display:none}
+
+/* =========================================================
+   Pulido con las reglas de Impeccable, Taste Skill y Emil Kowalski (2026-12-17, reel de millocreador.ia)
+   ========================================================= */
+:root{--ease-out:cubic-bezier(.23,1,.32,1)}
+/* Íconos dibujados en lugar de emojis */
+.ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
+.llega .ic{color:var(--rosa)}
+.fiestas-prod .ic{color:#15803D}
+.pack-prod .ic,#avisoPack .ic{color:var(--rosa)}
+.fiestas .ic{color:#fff}
+.barra-gratis .meta .ic{width:15px;height:15px;vertical-align:0;color:var(--tinta)}
+/* Los botones responden al apretar (se hunden apenas), como una app */
+.btn,.btn-carrito,.flotante,.chip,.talles button,.colores button,.nr-par,.card{-webkit-tap-highlight-color:transparent}
+.btn,.btn-carrito,.flotante{transition:background .15s,opacity .15s,transform .16s var(--ease-out),box-shadow .2s}
+.btn:active:not(:disabled),.btn-carrito:active,.flotante:active{transform:scale(.97)}
+.talles button:active:not(:disabled),.colores button:active,.chip:active{transform:scale(.94)}
+/* Botón de WhatsApp: en el celular no tapa el "Agregar al carrito" de la página de producto (ahí ya está "Consultar por WhatsApp") */
+@media (max-width:760px){body:has(#vista-producto:not([hidden])) .flotante{display:none}}
+/* Selección de texto y foco del teclado con los colores de la marca */
+::selection{background:var(--rosa);color:#fff}
+@media (prefers-reduced-motion:reduce){.btn:active,.btn-carrito:active,.flotante:active,.talles button:active,.colores button:active,.chip:active{transform:none}}

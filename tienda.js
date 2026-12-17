@@ -29,6 +29,17 @@ const CATS = [
 // ---------- Utilidades ----------
 const $ = s => document.querySelector(s);
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Íconos dibujados (en lugar de emojis): mismo trazo y tamaño en todos los celulares
+const ICONO = (() => {
+  const svg = d => `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  return {
+    camion: svg('<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
+    regalo: svg('<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9 8 12 8zm0 0c1.5-3 5-3.5 5-1.2C17 8 15 8 12 8z"/>'),
+    arbol: svg('<path d="M12 3l5 7h-2.5l4 6h-13l4-6H7z"/><path d="M12 16v4"/>'),
+    etiqueta: svg('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>')
+  };
+})();
+const iconoFiestas = () => /navidad/i.test(FIESTAS && FIESTAS.nombre || "") ? ICONO.arbol : ICONO.regalo;
 const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
 const producto = id => PRODUCTOS.find(p => p.id === id);
 const precioDe = aplicarAjustes.precioDe;   // precio del color elegido (o del modelo)
@@ -300,14 +311,14 @@ function pintarAvisoPack(cta) {
   if (box.hidden) return;
   const falta = PACK.pares - n;
   box.innerHTML = falta > 0
-    ? `🎁 Sumá <b>${falta} par${falta > 1 ? "es" : ""} más</b> y tenés <b>${PACK.porcentaje}% OFF</b> en todos.`
-    : cta.porcentajePack ? `🎁 <b>¡Tenés ${PACK.porcentaje}% OFF por llevar ${n} pares!</b>` : `🎁 Ya llevás ${n} pares: tenés el mejor descuento aplicado.`;
+    ? `${ICONO.regalo} Sumá <b>${falta} par${falta > 1 ? "es" : ""} más</b> y tenés <b>${PACK.porcentaje}% OFF</b> en todos.`
+    : cta.porcentajePack ? `${ICONO.regalo} <b>¡Tenés ${PACK.porcentaje}% OFF por llevar ${n} pares!</b>` : `${ICONO.regalo} Ya llevás ${n} pares: tenés el mejor descuento aplicado.`;
 }
 // Barra de beneficios del carrito: se llena a medida que se suman productos (envío gratis y descuento)
 function pintarBarraBeneficios(sub) {
   const metas = [];
-  if (ENVIO.gratisDesde > 0) metas.push({ monto: ENVIO.gratisDesde, texto: "envío gratis", logrado: "¡Tenés envío gratis!", ic: "🚚" });
-  if (MONTO_VISIBLE) metas.push({ monto: DESCUENTO.desde, texto: `${DESCUENTO.porcentaje}% OFF`, logrado: `¡Tenés ${DESCUENTO.porcentaje}% OFF en tu compra!`, ic: "🏷️" });
+  if (ENVIO.gratisDesde > 0) metas.push({ monto: ENVIO.gratisDesde, texto: "envío gratis", logrado: "¡Tenés envío gratis!", ic: ICONO.camion });
+  if (MONTO_VISIBLE) metas.push({ monto: DESCUENTO.desde, texto: `${DESCUENTO.porcentaje}% OFF`, logrado: `¡Tenés ${DESCUENTO.porcentaje}% OFF en tu compra!`, ic: ICONO.etiqueta });
   metas.sort((a, b) => a.monto - b.monto);
   $("#barraGratis").hidden = !metas.length;
   if (!metas.length) return;
@@ -462,13 +473,19 @@ function fechaLlegada() {
   return d.max && d.max !== d.min ? `Si comprás hoy, te llega entre el <b>${txt(habiles(d.min))}</b> y el <b>${txt(habiles(d.max))}</b>` : `Si comprás hoy, te llega el <b>${txt(habiles(d.min))}</b>`;
 }
 
+// Color elegido de entrada: el primero con stock (es el de la foto grande), así el cliente no tiene que tocarlo si le gusta ese
+function colorInicial(p) {
+  const cols = p.colores || [];
+  const c = cols.find(c => !(c.agotado || (p.talles || []).every(t => (c.sinTalle || []).includes(t)))) || (cols.length === 1 ? cols[0] : null);
+  return c ? c.id : null;
+}
 function mostrarProducto(id, colorPedido) {
   const p = producto(id);
   // Un producto cargado desde el editor puede no estar todavía: se espera al stock actualizado antes de volver al inicio
   if (!p) { if (!stockListo) { productoPendiente = true; return; } location.hash = ""; return; }
   if (sel.id !== id) medir("ViewContent", { content_ids: [String(id)], content_name: p.nombre, content_type: "product", value: (rangoDe(p) || {}).min || 0 });
   const pedido = (p.colores || []).some(c => c.id === colorPedido) ? colorPedido : null;
-  if (sel.id !== id) Object.assign(sel, { id, color: pedido || (p.colores && p.colores.length === 1 ? p.colores[0].id : null), talle: null, foto: null });
+  if (sel.id !== id) Object.assign(sel, { id, color: pedido || colorInicial(p), talle: null, foto: null });
   document.title = `${p.nombre} | ${busquedaCat(p.cat)} en Ramos Mejía | ${MARCA.nombreLargo}`;
   seoPagina(p);
   $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="#cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
@@ -529,12 +546,12 @@ function pintarProducto() {
   if (!$("#pTransf").hidden) $("#pTransf").innerHTML = `${colSel || !rangoDe(p) || rangoDe(p).min === rangoDe(p).max ? "" : "Desde "}<b>${pesos(Math.round(base * (100 - transf.porcentaje) / 100))}</b> con transferencia (${transf.porcentaje}% OFF)`;
 
   const llega = !p.agotado && tienePrecio ? fechaLlegada() : "";
-  $("#pLlega").hidden = !llega; $("#pLlega").innerHTML = llega ? `🚚 ${llega} <span>(estimado, por correo)</span>` : "";
+  $("#pLlega").hidden = !llega; $("#pLlega").innerHTML = llega ? `${ICONO.camion} ${llega} <span>(estimado, por correo)</span>` : "";
   // ¿Llega para las fiestas? (productos.js → fiestas) y promo por pares
   const fi = !p.agotado && tienePrecio ? textoFiestasProducto() : "";
   $("#pFiestas").hidden = !fi; $("#pFiestas").innerHTML = fi;
   $("#pPack").hidden = !(PACK && tienePrecio && !p.agotado);
-  if (PACK) $("#pPack").innerHTML = `🎁 <b>Llevá ${PACK.pares} pares y ahorrá ${PACK.porcentaje}%</b> en los dos. Combinalos como quieras.`;
+  if (PACK) $("#pPack").innerHTML = `${ICONO.regalo} <b>Llevá ${PACK.pares} pares y ahorrá ${PACK.porcentaje}%</b> en los dos. Combinalos como quieras.`;
 
   const consulta = `¡Hola ${MARCA.nombre}! Quiero consultar por ${p.nombre}${colSel ? " color " + colSel.nombre : ""}${sel.talle ? " talle " + sel.talle : ""}.`;
   const botonWa = texto => `<a class="btn btn-wa${tienePrecio ? "" : " lleno"}" href="${wa(consulta)}" target="_blank" rel="noopener">${texto}</a>`;
@@ -964,7 +981,7 @@ function diaAR(ms) {
 }
 function textoFiestasProducto() {
   const et = etapaFiestas(); if (!et) return "";
-  const em = esc(FIESTAS.emoji || "🎁"), nom = esc(FIESTAS.nombre || "las fiestas");
+  const em = iconoFiestas(), nom = esc(FIESTAS.nombre || "las fiestas");
   return et.tipo === "envio"
     ? `${em} <b>Llega antes de ${nom}</b> comprando hasta el <b>${diaAR(et.hasta)}</b>. Si no, retiralo gratis en el local.`
     : `${em} <b>¿Lo querés para ${nom}?</b> Comprá online y retiralo gratis en el local (${esc(CATALOGO.local.direccion)}) hasta el ${diaAR(et.hasta)}.`;
@@ -980,8 +997,8 @@ function textoFiestasProducto() {
     if (!et) { bar.hidden = true; return; }
     if (!etapa || etapa.tipo !== et.tipo) {
       etapa = et;
-      const em = esc(FIESTAS.emoji || "🎁"), nom = esc(FIESTAS.nombre || "las fiestas");
-      const promo = PACK ? `<span class="fi-promo">🎁 ${PACK.porcentaje}% OFF llevando ${PACK.pares} pares</span>` : "";
+      const em = iconoFiestas(), nom = esc(FIESTAS.nombre || "las fiestas");
+      const promo = PACK ? `<span class="fi-promo">${ICONO.regalo} ${PACK.porcentaje}% OFF llevando ${PACK.pares} pares</span>` : "";
       bar.innerHTML = (et.tipo === "envio"
         ? `<span>${em} <b>Comprá hasta el ${diaAR(et.hasta)}</b> y te llega antes de ${nom}</span>`
         : `<span>${em} <b>¿Llegás a ${nom}?</b> Comprá online y retiralo gratis en el local hasta el ${diaAR(et.hasta)}</span>`)
