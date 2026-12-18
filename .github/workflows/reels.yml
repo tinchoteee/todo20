@@ -1,0 +1,123 @@
+# Reels de prueba de Instagram (copia gratis de Gump).
+# Claude arma las versiones de cada video y las sube a una rama en reels/lotes/<tag>/
+# (variantes.json + los .mp4) y dispara este workflow con {tag, rama}. El workflow guarda todo en
+# una release con ese tag (reels-AAAAMMDD-nombre), las publica como reels de prueba y todos los días
+# mide cuál anduvo mejor (ranking.md en la misma release, y un email si está Resend).
+name: reels
+on:
+  repository_dispatch:
+    types: [reels-publicar]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release con las versiones (reels-...)"
+        required: true
+      rama:
+        description: "Rama donde están las versiones nuevas (vacío = ya están en la release)"
+        default: ""
+      accion:
+        description: "publicar o medir"
+        default: publicar
+  schedule:
+    - cron: "0 13 * * *" # 10 h de Argentina: mide los reels de los últimos 14 días
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reels
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && github.event.inputs.accion == 'publicar')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.client_payload.tag || github.event.inputs.tag }}
+      RAMA: ${{ github.event.client_payload.rama || github.event.inputs.rama }}
+      IG_TOKEN: ${{ secrets.IG_TOKEN_NACIREINA }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID_NACIREINA }}
+      IG_HOST: ${{ vars.IG_HOST || 'graph.instagram.com' }}
+      IG_GRADUAR: ${{ vars.IG_GRADUAR || 'MANUAL' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: reels
+      - name: Pasar las versiones de la rama a una release
+        if: env.RAMA != ''
+        run: |
+          git fetch --depth=1 origin "$RAMA"
+          git checkout FETCH_HEAD -- "reels/lotes/$TAG" 2>/dev/null || git -c core.sparseCheckout=false checkout FETCH_HEAD -- "reels/lotes/$TAG"
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --target main \
+              --title "Reels de prueba · $TAG" --notes "Versiones para reels de prueba de Instagram (workflow reels)."
+          fi
+          gh release upload "$TAG" reels/lotes/$TAG/* --clobber -R "$GITHUB_REPOSITORY"
+      - name: Bajar las versiones
+        run: gh release download "$TAG" -D carpeta -R "$GITHUB_REPOSITORY" --clobber
+      - name: Publicar como reels de prueba
+        run: python3 reels/instagram.py publicar carpeta
+      - name: Guardar qué se publicó
+        if: always()
+        run: |
+          if [ -f carpeta/publicados.json ]; then
+            gh release upload "$TAG" carpeta/publicados.json --clobber -R "$GITHUB_REPOSITORY"
+          fi
+
+  medir:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.accion == 'medir')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IG_TOKEN: ${{ secrets.IG_TOKEN_NACIREINA }}
+      IG_HOST: ${{ vars.IG_HOST || 'graph.instagram.com' }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      AVISOS_EMAIL: ${{ secrets.AVISOS_EMAIL }}
+      TAG_PEDIDO: ${{ github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: reels
+      - name: Renovar el token de Instagram (dura 60 días; renovarlo seguido lo mantiene vivo)
+        if: env.IG_HOST == 'graph.instagram.com' && env.IG_TOKEN != ''
+        continue-on-error: true
+        run: |
+          curl -sf "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=$IG_TOKEN" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); print('Token renovado, vence en', d.get('expires_in',0)//86400, 'días')"
+      - name: Medir
+        run: |
+          if [ -z "$IG_TOKEN" ]; then echo "Instagram todavía no está conectado"; exit 0; fi
+          desde=$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          if [ -n "$TAG_PEDIDO" ]; then tags="$TAG_PEDIDO"; else
+            tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq ".[] | select(.tag_name | startswith(\"reels-\")) | select(.created_at > \"$desde\") | .tag_name")
+          fi
+          : > informe.md
+          for t in $tags; do
+            rm -rf c && mkdir c
+            gh release download "$t" -p publicados.json -D c -R "$GITHUB_REPOSITORY" 2>/dev/null || continue
+            python3 reels/instagram.py medir c > /dev/null
+            gh release upload "$t" c/publicados.json c/ranking.md --clobber -R "$GITHUB_REPOSITORY"
+            { echo "### $t"; echo; cat c/ranking.md; echo; } >> informe.md
+          done
+          cat informe.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Mandar el informe por email
+        if: env.RESEND_API_KEY != '' && env.AVISOS_EMAIL != ''
+        run: |
+          [ -s informe.md ] || exit 0
+          python3 - <<'EOF'
+          import json, os, urllib.request
+          texto = open("informe.md", encoding="utf-8").read()
+          cuerpo = {
+              "from": os.environ.get("RESEND_FROM") or "Reels <onboarding@resend.dev>",
+              "to": [os.environ["AVISOS_EMAIL"]],
+              "subject": "Reels de prueba: cómo vienen las versiones",
+              "text": "Ordenadas de más a menos vistas. La de arriba es la que conviene pasar al perfil.\n\n" + texto,
+          }
+          req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(cuerpo).encode(),
+              headers={"Authorization": "Bearer " + os.environ["RESEND_API_KEY"], "Content-Type": "application/json"})
+          print(urllib.request.urlopen(req).read().decode())
+          EOF

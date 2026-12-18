@@ -183,3 +183,19 @@ Solo funciona si en Vercel están `RESEND_API_KEY` y **`RESEND_FROM`** (ej. `Nac
 ## Opiniones de compradores
 
 `api/_opiniones.js`: 10 días después de cada compra pagada (con Mercado Pago, o por transferencia cuando se marca Pagado en el editor; 3 días si retira en el local) al cliente le llega un email para puntuar su compra. Las opiniones aparecen en la página de cada producto. Al local le llega cada opinión por email (`AVISOS_EMAIL`) con un link para ocultarla si es spam o un insulto. Necesita `RESEND_FROM`. Para no pedir opiniones: `OPINIONES_PEDIR` = `no`.
+
+## Reels de prueba automáticos en Instagram (como Gump, gratis)
+
+Vos le mandás un video a Claude. Claude arma varias versiones (otro gancho, otro arranque, subtítulos, cierre con la dirección) y GitHub las publica solas como **reels de prueba**: los ve gente que no te sigue y no aparecen en tu perfil. Todos los días a las 10 te llega un email con cuál versión tuvo más vistas, para que esa la pases a tu perfil desde la app de Instagram.
+
+Se conecta una sola vez:
+
+1. La cuenta de Instagram tiene que ser **profesional** (de empresa o de creador). En la app: Configuración → Tipo de cuenta y herramientas.
+2. Entrá a **developers.facebook.com** con tu Facebook → "Mis apps" → **Crear app**. Nombre: "Reels Nací Reina". En "Casos de uso" elegí **"Administrar mensajes y contenido en Instagram"**. Tipo de app: Negocios. Creala.
+3. Adentro de la app: Casos de uso → Instagram → **"Configuración de la API con inicio de sesión de Instagram"** → paso 1 **"Generar tokens de acceso"** → **"Agregar cuenta"** y entrá con @nacireinacalzados. Si te pide aceptar una invitación de evaluador: en Instagram, Configuración → Apps y sitios web → Invitaciones de evaluador → Aceptar, y volvé a tocar "Agregar cuenta".
+4. Al lado de la cuenta aparece **"Generar token"**. Copialo (es un texto largo). **No lo pegues en el chat con Claude.**
+5. Andá a **github.com/tinchoteee/todo20** → Settings → Secrets and variables → Actions → **New repository secret**. Nombre: `IG_TOKEN_NACIREINA`. Valor: el token. Guardar.
+6. Para el email diario: en el mismo lugar, otro secreto `RESEND_API_KEY` (la misma clave de Resend que está en Vercel) y otro `AVISOS_EMAIL` (tu email).
+7. Avisale a Claude que ya está: publica las versiones que tenga listas.
+
+El token dura 60 días y el aviso diario lo renueva solo. Si algún día deja de publicar, generá un token nuevo (paso 4) y reemplazalo en GitHub (paso 5).
