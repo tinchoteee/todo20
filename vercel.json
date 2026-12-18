@@ -40,11 +40,22 @@
     {
       "source": "/api/salud",
       "destination": "/api/stock?op=salud"
+    },
+    {
+      "source": "/:slug(sandalias|botas-texanas|borcegos|botinetas-chelsea|zapatos|zapatillas|zuecos)",
+      "destination": "/api/catalogo?formato=pagina&slug=:slug"
+    },
+    {
+      "source": "/:slug([a-z0-9-]+-\\d+)",
+      "destination": "/api/catalogo?formato=pagina&slug=:slug"
     }
   ],
   "functions": {
     "api/whatsapp.js": {
       "maxDuration": 60
+    },
+    "api/catalogo.js": {
+      "includeFiles": "index.html"
     }
   },
   "git": {

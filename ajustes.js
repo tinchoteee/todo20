@@ -65,6 +65,13 @@
     return lista;
   };
   // Precio de un producto en un color (el del color si tiene uno propio; si no, el del modelo). 0 = a consultar.
+  // Dirección de cada producto para Google (2026-12-18): /nombre-del-producto-ID, por ejemplo /sandalias-bali-114.
+  // Lo que manda es el número del final: si el nombre cambia, la dirección vieja sigue andando.
+  aplicarAjustes.slugProducto = function (p) {
+    const s = String(p.nombre || "calzado").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/ñ/g, "n").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70).replace(/-+$/, "");
+    return (s || "calzado") + "-" + p.id;
+  };
   aplicarAjustes.precioDe = function (p, colorId) {
     const c = (p.colores || []).find(x => x.id === colorId);
     return (c && c.precio > 0 ? c.precio : p.precio) || 0;

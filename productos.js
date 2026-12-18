@@ -17,6 +17,20 @@
   clubPausado: true,
 
   local: { direccion: "Av. de Mayo 1614, Ramos Mejía", cp: "1704" },
+  // Páginas para Google (2026-12-18, el dueño: "quiero aparecer primero cuando buscan sandalias, texanas blancas…"):
+  // cada sección tiene su dirección propia (nacireinacalzados.com/sandalias) que el servidor arma con título, texto y
+  // lista de productos ya escritos en la página (api/catalogo.js?formato=pagina). La dirección se arma con "slug".
+  seo: {
+    categorias: {
+      sandalias: { slug: "sandalias", titulo: "Sandalias de mujer", texto: "Sandalias para el verano: de cuero, con plataforma, de taco, gomón y de tiras. Modelos nuevos todas las semanas en nuestro local de Ramos Mejía y con envío a todo el país." },
+      botas: { slug: "botas-texanas", titulo: "Botas texanas de mujer", texto: "Botas texanas blancas, negras, bordadas, con tachas y símil víbora, y botas de caña alta. Probalas en nuestro local de Ramos Mejía o recibilas en tu casa en todo el país." },
+      borcegos: { slug: "borcegos", titulo: "Borcegos de mujer", texto: "Borcegos con plataforma, con tachas y acordonados. Retiralos en Ramos Mejía o pedilos con envío a todo el país." },
+      chavitos: { slug: "botinetas-chelsea", titulo: "Botinetas chelsea", texto: "Botinetas estilo chelsea con y sin cordones, con suela de crepe o de borcego. En nuestro local de Ramos Mejía y con envío a todo el país." },
+      zapatos: { slug: "zapatos", titulo: "Zapatos de mujer", texto: "Zapatos punta fina, con hebillas, con tachas y texanos. En nuestro local de Ramos Mejía y con envío a todo el país." },
+      zapatillas: { slug: "zapatillas", titulo: "Zapatillas urbanas", texto: "Zapatillas urbanas, retro, de gamuza, animal print y con plataforma, para mujer y hombre. En Ramos Mejía y con envío a todo el país." },
+      suecos: { slug: "zuecos", titulo: "Zuecos de mujer", texto: "Zuecos de cuero, gamuza y raffia con hebilla, con base de corcho o de goma. En nuestro local de Ramos Mejía y con envío a todo el país." }
+    }
+  },
   // Productos que NO se venden en cada tienda (mismo catálogo para Nací Reina y Todo20 Calzados). Poner los ids.
   excluirEn: { nacireina: [], todo20: [110, 30, 37, 42, 49, 57, 59, 60, 61, 62, 63, 65, 66, 67, 16, 18, 21, 22, 23, 25, 35, 51, 52, 53, 54, 55, 87, 92, 97, 17, 26, 27, 73] },
 

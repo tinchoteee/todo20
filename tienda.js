@@ -110,7 +110,13 @@ function medirGoogle(evento, d, id) {
 }
 // Para Google: cada producto con su propia dirección (?p=ID, la del sitemap), descripción y ficha de producto.
 const SITIO_WEB = "https://www.nacireinacalzados.com/";   // el dominio sin www redirige a www (Vercel)
+// Páginas que ya arma el servidor para Google (/sandalias, /sandalias-bali-114): traen título, ficha y texto propios.
+const SEO_SERVIDOR = document.getElementById("seoBloque");
+const SEO_CAT = (CATALOGO.seo && CATALOGO.seo.categorias) || {};
+const linkCat = id => SEO_CAT[id] ? "/" + SEO_CAT[id].slug : "#cat/" + id;
+const linkProd = p => "/" + aplicarAjustes.slugProducto(p);
 function seoPagina(p) {
+  if (SEO_SERVIDOR) return;   // la cabecera ya viene bien armada desde el servidor
   const head = document.head, base = SITIO_WEB;
   const canon = head.querySelector('link[rel="canonical"]'), desc = head.querySelector('meta[name="description"]');
   if (!seoPagina.inicio) seoPagina.inicio = { canon: canon && canon.href, desc: desc && desc.content };
@@ -125,7 +131,7 @@ function seoPagina(p) {
   const rango = rangoDe(p), talles = p.talles || [], colores = (p.colores || []).filter(c => !c.oculto);
   const texto = [p.desc || p.nombre, rango ? `Desde ${pesos(rango.min)}.` : "", colores.length > 1 ? `Colores: ${colores.map(c => c.nombre).join(", ")}.` : "",
     talles.length ? `Talles del ${talles[0]} al ${talles[talles.length - 1]}.` : "", "Envíos a todo el país o retiro en Ramos Mejía."].filter(Boolean).join(" ");
-  if (canon) canon.href = base + "?p=" + p.id;
+  if (canon) canon.href = base + aplicarAjustes.slugProducto(p);
   if (desc) desc.content = texto.slice(0, 300);
   if (!ld) { ld = document.createElement("script"); ld.type = "application/ld+json"; ld.id = "ldProducto"; head.appendChild(ld); }
   const fotos = [...new Set(colores.map(c => c.foto).filter(Boolean))].map(f => new URL(f, base).href);
@@ -133,7 +139,7 @@ function seoPagina(p) {
     "@context": "https://schema.org", "@type": "Product", name: p.nombre, description: texto, sku: String(p.id),
     image: fotos.slice(0, 6), brand: { "@type": "Brand", name: "Nací Reina" }, category: "Calzado > " + busquedaCat(p.cat),
     offers: rango ? { "@type": "AggregateOffer", priceCurrency: "ARS", lowPrice: rango.min, highPrice: rango.max || rango.min, offerCount: Math.max(1, colores.length),
-      availability: p.agotado ? "https://schema.org/OutOfStock" : "https://schema.org/InStock", url: base + "?p=" + p.id } : undefined
+      availability: p.agotado ? "https://schema.org/OutOfStock" : "https://schema.org/InStock", url: base + aplicarAjustes.slugProducto(p) } : undefined
   });
 }
 
@@ -272,7 +278,7 @@ function pintarCarrito() {
   if (typeof pintarAvisoTransf === "function") pintarAvisoTransf();
   $("#items").innerHTML = carrito.length ? carrito.map((i, n) => { const p = producto(i.id); const prob = problemaItem(i); return `
     <div class="item">
-      <a class="mini" href="#p/${p.id}">${img(fotoDe(p, i.color), p.nombre)}</a>
+      <a class="mini" href="${linkProd(p)}" data-ruta="p/${p.id}">${img(fotoDe(p, i.color), p.nombre)}</a>
       <div>
         <b>${esc(p.nombre)}</b>
         <div class="det">${esc(detalleItem(i))}</div>
@@ -361,7 +367,7 @@ function tarjeta(p) {
   const fotoHtml = carrusel
     ? fotos.map((f, i) => `<img src="${esc(f)}" alt="${i ? "" : esc(p.nombre)}" loading="lazy"${i ? "" : ' class="on"'}>`).join("")
     : img(fotoDe(p), p.nombre);
-  return `<a class="card${p.agotado ? " agotado" : ""}" href="#p/${p.id}">
+  return `<a class="card${p.agotado ? " agotado" : ""}" href="${linkProd(p)}" data-ruta="p/${p.id}">
     <div class="foto${carrusel ? " carrusel" : ""}">${fotoHtml}${p.agotado ? '<span class="tag">Agotado</span>' : rangoDe(p) ? "" : '<span class="tag">Consultar</span>'}</div>
     <div>
       <h3>${esc(p.nombre)}</h3>
@@ -444,7 +450,7 @@ $("#grilla").addEventListener("click", e => {
   const b = e.target.closest(".ver-todos"); if (!b) return;
   catActual = b.dataset.cat; pintarCatalogo(); $("#catalogo").scrollIntoView({ behavior: "smooth" });
 });
-$("#nav").innerHTML = CATS.filter(c => c.id !== "todo").map(c => `<a href="#cat/${c.id}" data-cat="${c.id}">${c.nombre}</a>`).join("");
+$("#nav").innerHTML = CATS.filter(c => c.id !== "todo").map(c => `<a href="${linkCat(c.id)}" data-ruta="cat/${c.id}" data-cat="${c.id}">${c.nombre}</a>`).join("");
 $("#cats").addEventListener("click", e => {
   const b = e.target.closest(".cat"); if (!b) return;
   catActual = b.dataset.cat; pintarCatalogo();
@@ -488,7 +494,7 @@ function mostrarProducto(id, colorPedido) {
   if (sel.id !== id) Object.assign(sel, { id, color: pedido || colorInicial(p), talle: null, foto: null });
   document.title = `${p.nombre} | ${busquedaCat(p.cat)} en Ramos Mejía | ${MARCA.nombreLargo}`;
   seoPagina(p);
-  $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="#cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
+  $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="${linkCat(p.cat)}" data-ruta="cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
   $("#pCat").textContent = nombreCat(p.cat);
   $("#pNombre").textContent = p.nombre;
   $("#pDesc").textContent = p.desc || "";
@@ -1155,6 +1161,28 @@ async function actualizarStock() {
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") actualizarStock(); });
 
 pintarCarrito();
+// Links con dirección real (/sandalias, /sandalias-bali-114, para que Google los siga): adentro de la tienda se abren sin recargar.
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-ruta]");
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  location.hash = a.dataset.ruta;
+});
+// Páginas para Google que arma el servidor: /sandalias abre esa sección y /sandalias-bali-114 ese producto (?c=negro, ese color)
+if (SEO_SERVIDOR) {
+  const q = new URLSearchParams(location.search), cat = SEO_SERVIDOR.dataset.cat, pid = SEO_SERVIDOR.dataset.producto;
+  if (pid) {
+    SEO_SERVIDOR.remove();   // la página de producto de siempre muestra lo mismo
+    if (!location.hash) { const col = q.get("c"); q.delete("c"); const resto = q.toString(); history.replaceState(null, "", location.pathname + (resto ? "?" + resto : "") + "#p/" + pid + (col ? "/" + encodeURIComponent(col) : "")); }
+  } else if (cat) {
+    // El título y el texto de la sección quedan arriba del catálogo; la lista la dibuja el catálogo
+    SEO_SERVIDOR.querySelector(".seo-lista")?.remove();
+    SEO_SERVIDOR.classList.add("seo-intro");
+    $("#catalogo").prepend(SEO_SERVIDOR);
+    window.addEventListener("hashchange", () => { SEO_SERVIDOR.hidden = location.hash !== "#cat/" + cat; });
+    if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#cat/" + cat);
+  }
+}
 // Links de publicidad y catálogos: ?p=84 (y opcional &c=negro) abre ese producto. Se conservan los utm_* para medir.
 {
   const q = new URLSearchParams(location.search), pid = q.get("p");
@@ -1437,7 +1465,7 @@ function pintarPortadaNR() {
   for (const p of candidatos) { if (elegidos.length < 3 && !elegidos.includes(p)) elegidos.push(p); }
   const vid = document.getElementById("nrVidriera");
   vid.querySelectorAll(".nr-par").forEach(n => n.remove());
-  vid.insertAdjacentHTML("beforeend", elegidos.map((p, i) => `<a class="nr-par nr-par-${i + 1}" href="#p/${p.id}">
+  vid.insertAdjacentHTML("beforeend", elegidos.map((p, i) => `<a class="nr-par nr-par-${i + 1}" href="${linkProd(p)}" data-ruta="p/${p.id}">
     <span class="nr-foto"><img src="${esc(fotoDe(p))}" alt="${esc(p.nombre)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></span>
     <span class="nr-nombre">${esc(p.nombre)}</span>
     <span class="nr-etiqueta">${esc(precioTxt(p))}</span></a>`).join(""));

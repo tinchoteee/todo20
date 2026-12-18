@@ -718,3 +718,13 @@ body.con-portada-nr .hero{display:none}
 /* Selección de texto y foco del teclado con los colores de la marca */
 ::selection{background:var(--rosa);color:#fff}
 @media (prefers-reduced-motion:reduce){.btn:active,.btn-carrito:active,.flotante:active,.talles button:active,.colores button:active,.chip:active{transform:none}}
+/* Páginas para Google que arma el servidor (/sandalias, /sandalias-bali-114). En las de sección el título y el texto quedan arriba del catálogo */
+.seo-bloque{padding:24px 0}
+.seo-bloque h1{font-family:"DM Serif Display",serif;font-weight:400;font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 10px}
+.seo-bloque p{max-width:62ch;margin:0 0 12px;line-height:1.5}
+.seo-bloque img{display:block;max-width:min(100%,400px);height:auto;margin:0 0 12px}
+.seo-lista{margin:0;padding-left:18px;line-height:1.7}
+.seo-migas{font-size:13px;opacity:.75}
+.seo-bloque.seo-intro{padding:0 0 18px;width:auto}
+.pie-secciones{margin-top:10px}
+.seo-intro:not([hidden])+h2{display:none}

@@ -5,6 +5,7 @@ Allow: /
 Allow: /api/config
 Allow: /api/stock
 Allow: /api/opiniones
+Allow: /api/catalogo
 Disallow: /admin.html
 Disallow: /club/local
 Disallow: /puntos-local.html
