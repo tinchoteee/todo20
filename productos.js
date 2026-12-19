@@ -43,7 +43,8 @@
   // envioHasta: última compra con envío por correo que llega para la fecha (con los días de diasEstimados.min).
   // retiroHasta: después de envioHasta se ofrece comprar online y retirar en el local hasta esta hora.
   // Pasada retiroHasta no se muestra nada. Para la próxima fecha (Reyes, Día de la Madre): cambiar nombre y fechas.
-  fiestas: { nombre: "Navidad", emoji: "🎄", envioHasta: "2026-12-19T23:59:00-03:00", retiroHasta: "2026-12-24T20:00:00-03:00" },
+  fiestas: { nombre: "Navidad", emoji: "🎄", envioHasta: "2026-12-18T12:00:00-03:00", retiroHasta: "2026-12-24T20:00:00-03:00" },
+  // 2026-12-19: envioHasta pasado a propósito: Zipnova cotiza 5–6 días hábiles (AMBA) y 7–11 (interior), ya no llega para Navidad. Queda solo "retiralo en el local".
   // Descuento extra por pagar con transferencia bancaria (sobre los productos, después del de monto).
   // Los datos de la cuenta (alias, CBU, titular) se cargan en Vercel: TRANSFERENCIA_ALIAS, TRANSFERENCIA_CBU, TRANSFERENCIA_TITULAR.
   transferencia: { porcentaje: 10 },
@@ -56,7 +57,7 @@
 
   envio: {
     // Envío gratis cuando los productos suman este monto o más. 0 = sin envío gratis.
-    gratisDesde: 165000,
+    gratisDesde: 100000, // 2026-12-19: bajado de $165.000 (decisión del dueño: el envío de 1 par cuesta $19.000–33.000)
     // Transportista preferido: si ese correo cotiza, se muestran solo sus opciones. Vacío = todos los activos en Zipnova.
     // 2026-11-25: solo Correo Argentino (pedido del dueño: OCA tuvo demoras y Zipnova lo suspendió). Para volver a mostrar todos, dejar "".
     // Si Correo Argentino no cotiza para un destino, se muestran los demás para no perder la venta.
@@ -76,7 +77,8 @@
     zonasDeRespaldo: { "CABA": 15000, "Buenos Aires": 18000, "resto": 22000 },
     // Días hábiles estimados hasta que llega (para "Si comprás hoy, te llega entre el … y el …" en la página
     // de producto). 3 a 7 es lo que dice el envío de respaldo; ajustarlo si el dueño ve que tarda otra cosa.
-    diasEstimados: { min: 3, max: 7 }
+    // 2026-12-19: 5–10 hábiles, lo que cotiza Correo Argentino por Zipnova (antes 3–7, prometía de menos).
+    diasEstimados: { min: 5, max: 10 }
   },
 
   productos: [
