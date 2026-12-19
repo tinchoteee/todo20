@@ -474,7 +474,9 @@ function pintarSinStock(p, cols, colSel) {
 // "Si comprás hoy, te llega entre el … y el …" (días hábiles estimados de productos.js → envio.diasEstimados)
 function fechaLlegada() {
   const d = (CATALOGO.envio || {}).diasEstimados; if (!d || !d.min) return "";
-  const habiles = n => { const f = new Date(); let k = 0; while (k < n) { f.setDate(f.getDate() + 1); const w = f.getDay(); if (w && w < 6) k++; } return f; };
+  // Feriados fijos (día/mes) que el correo no trabaja: no cuentan como hábiles
+  const FERIADOS = ["1/1", "24/3", "2/4", "1/5", "25/5", "20/6", "9/7", "8/12", "25/12"];
+  const habiles = n => { const f = new Date(); let k = 0; while (k < n) { f.setDate(f.getDate() + 1); const w = f.getDay(); if (w && w < 6 && !FERIADOS.includes(`${f.getDate()}/${f.getMonth() + 1}`)) k++; } return f; };
   const txt = f => `${f.toLocaleDateString("es-AR", { weekday: "long" })} ${f.getDate()}/${f.getMonth() + 1}`;
   return d.max && d.max !== d.min ? `Si comprás hoy, te llega entre el <b>${txt(habiles(d.min))}</b> y el <b>${txt(habiles(d.max))}</b>` : `Si comprás hoy, te llega el <b>${txt(habiles(d.min))}</b>`;
 }
