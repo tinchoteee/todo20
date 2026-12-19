@@ -57,7 +57,7 @@
 
   envio: {
     // Envío gratis cuando los productos suman este monto o más. 0 = sin envío gratis.
-    gratisDesde: 165000,
+    gratisDesde: 100000, // 2026-12-19: bajado de $165.000 (decisión del dueño: el envío de 1 par cuesta $19.000–33.000)
     // Transportista preferido: si ese correo cotiza, se muestran solo sus opciones. Vacío = todos los activos en Zipnova.
     // 2026-11-25: solo Correo Argentino (pedido del dueño: OCA tuvo demoras y Zipnova lo suspendió). Para volver a mostrar todos, dejar "".
     // Si Correo Argentino no cotiza para un destino, se muestran los demás para no perder la venta.
