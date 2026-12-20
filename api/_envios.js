@@ -77,7 +77,7 @@ async function cotizarZipnova({ cp, provincia, localidad, lineas, valor }) {
     source: "nacireina-web",
     destination: { zipcode: cp, state: provincia, ...(localidad ? { city: localidad } : {}) },
     declared_value: valor,
-    ...(junto ? { packages: [paqueteJunto(items)] } : { items, type_packaging: "none" }),
+    ...(junto ? { items, type_packaging: "dynamic" } : { items, type_packaging: "none" }),
     sort_by: "price"
   };
   let r;
