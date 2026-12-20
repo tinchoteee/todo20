@@ -541,7 +541,7 @@ body.con-barra .flotante{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 
 .cintas{transform:skewY(var(--doblez,0deg));will-change:transform}
 
-.foto-grande{transform:perspective(1100px) rotateX(var(--fg-rx,0deg)) rotateY(var(--fg-ry,0deg));transition:transform .25s ease-out}
+
 
 /* ---------- Portada 3D ---------- */
 .hero--3d{--zona-txt:170px;min-height:clamp(520px,70vh,680px);display:flex;align-items:flex-end;padding-block:0 22px;
@@ -728,3 +728,82 @@ body.con-portada-nr .hero{display:none}
 .seo-bloque.seo-intro{padding:0 0 18px;width:auto}
 .pie-secciones{margin-top:10px}
 .seo-intro:not([hidden])+h2{display:none}
+
+/* ===== Ideas del reel "15 detalles" (2026-12-20) ===== */
+/* Zoom en el material: lupa en la compu y visor a pantalla completa */
+.foto-grande{cursor:zoom-in}
+.foto-grande img{transition:transform .3s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover) and (pointer:fine){.foto-grande.lupa img{transform:scale(2)}}
+.lupa-ic{position:absolute;right:12px;bottom:12px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 2px 10px rgba(31,10,22,.15);pointer-events:none;transition:opacity .2s}
+.foto-grande.lupa .lupa-ic{opacity:0}
+.visor{position:fixed;inset:0;z-index:10000;background:rgba(20,6,14,.94);display:flex;flex-direction:column}
+.visor-lienzo{flex:1;overflow:auto;display:grid;place-items:center;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.visor-lienzo img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom}
+.visor-lienzo.cerca{display:block}
+.visor-lienzo.cerca img{max-width:none;max-height:none;cursor:zoom-out}
+.visor-cerrar{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:2;width:48px;height:48px;border-radius:50%;border:0;background:var(--blanco);color:var(--tinta);font-size:30px;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.visor-ayuda{margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-size:14px;opacity:.85}
+body.con-visor{overflow:hidden}
+
+/* Foto que vuela al carrito */
+.volando{position:fixed;z-index:9999;pointer-events:none;object-fit:cover;background:var(--gris);box-shadow:0 12px 30px rgba(31,10,22,.25);will-change:transform}
+
+/* Favoritos */
+.fav{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--tinta);box-shadow:0 2px 8px rgba(31,10,22,.12);padding:0;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.fav:active{transform:scale(.9)}
+.fav .ic{width:20px;height:20px}
+.fav[aria-pressed="true"]{color:var(--rosa)}
+.fav[aria-pressed="true"] .ic{fill:currentColor}
+.card .fav{position:absolute;top:8px;right:8px;z-index:2}
+.fav-prod{position:absolute;top:0;right:0;width:46px;height:46px;background:var(--gris);box-shadow:none}
+.info-prod>div:first-child{position:relative;padding-right:56px}
+.fav.late .ic{animation:late .45s cubic-bezier(.23,1,.32,1)}
+@keyframes late{0%{transform:scale(.6)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+.cat-fav{display:inline-flex;align-items:center;gap:6px}
+.cat-fav .ic{width:16px;height:16px;color:var(--rosa);fill:var(--rosa)}
+.avisito{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:max-content;z-index:9990;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--tinta);color:var(--blanco);border-radius:18px;padding:11px 18px;font-size:14px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgba(31,10,22,.25);transition:opacity .25s,transform .25s cubic-bezier(.23,1,.32,1)}
+.avisito.on{opacity:1;transform:translate(-50%,0)}
+.avisito .ic{color:#FF8CC6;fill:#FF8CC6;flex:none}
+
+/* Estrellas animadas */
+.estrellas i{font-style:normal;color:var(--borde);display:inline-block}
+.estrellas i.llena{color:#E8A400}
+.estrellas.anim i.llena{opacity:.25;transform:scale(.4)}
+.estrellas.anim.ver i.llena{animation:estrella .45s cubic-bezier(.23,1,.32,1) calc(var(--k) * 90ms) both}
+@keyframes estrella{0%{opacity:.25;transform:scale(.4)}60%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:scale(1)}}
+.op-estrellas button[aria-pressed="true"]{animation:estrella .35s cubic-bezier(.23,1,.32,1)}
+.op-estrellas button:active{transform:scale(.88)}
+
+/* Opiniones con foto */
+.op-foto{border:0;padding:0;background:none;width:96px;height:96px;border-radius:12px;overflow:hidden;cursor:zoom-in}
+.op-foto img{width:100%;height:100%;object-fit:cover}
+.op-subir{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--borde);border-radius:12px;padding:12px 16px;cursor:pointer;font-weight:600;width:max-content;max-width:100%}
+.op-subir input{position:absolute;opacity:0;width:1px;height:1px}
+.op-subir:focus-within{outline:3px solid var(--tinta);outline-offset:2px}
+.op-vista{display:flex;align-items:center;gap:12px}
+.op-vista img{width:84px;height:84px;object-fit:cover;border-radius:10px;margin-top:8px}
+
+/* Armá tu combo */
+.combo{border:1.5px solid var(--borde);border-radius:16px;padding:14px;display:grid;gap:10px}
+.combo-tit{margin:0;font-size:14px;line-height:1.4}
+.combo-tit .ic{color:var(--rosa);vertical-align:-3px}
+.combo-lista{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.combo-item{text-decoration:none;display:grid;gap:6px;font-size:13px;line-height:1.25}
+.combo-item img{aspect-ratio:1/1;width:100%;object-fit:cover;border-radius:10px;background:var(--gris);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.combo-item:hover img{transform:scale(1.03)}}
+.combo-item b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.combo-precio{display:block;margin-top:2px}
+.combo-precio s{color:var(--tinta-2);font-size:12px}
+.combo-precio em{font-style:normal;font-weight:700;color:var(--rosa-osc)}
+
+/* Regalo automático */
+.item-regalo .mini{display:grid;place-items:center;background:var(--rosa-suave);color:var(--rosa)}
+.item-regalo .mini .ic{width:30px;height:30px}
+.regalo-prod{background:#FFF7E0;border-color:#E8A400}
+.regalo-prod .ic{color:#B07A00}
+
+@media (prefers-reduced-motion:reduce){
+  .foto-grande img,.fav,.avisito{transition:none}
+  .estrellas.anim i.llena{opacity:1;transform:none}
+  .op-estrellas button[aria-pressed="true"],.fav.late .ic{animation:none}
+}

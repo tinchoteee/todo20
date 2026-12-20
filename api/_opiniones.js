@@ -66,7 +66,7 @@ async function listar() {
   return valores.map(v => { try { return JSON.parse(v); } catch (e) { return null; } })
     .filter(o => o && !o.oculta)
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
-    .map(({ nombre, estrellas, texto, fecha, productos }) => ({ nombre, estrellas, texto, fecha, productos }));
+    .map(({ nombre, estrellas, texto, fecha, productos, foto }) => ({ nombre, estrellas, texto, fecha, productos, ...(foto ? { foto } : {}) }));
 }
 
 module.exports = async function handler(req, res) {
@@ -117,18 +117,30 @@ module.exports = async function handler(req, res) {
     if (!(estrellas >= 1 && estrellas <= 5)) return res.status(400).json({ error: "Elegí de 1 a 5 estrellas." });
     const texto = String(b.texto || "").replace(/\s+/g, " ").trim().slice(0, 600);
     const nombre = String(b.nombre || "").replace(/[^\p{L} .'-]/gu, "").trim().split(/\s+/)[0].slice(0, 30) || "Cliente";
-    const opinion = { numero, nombre, estrellas, texto, fecha: new Date().toISOString(), productos: ids };
+    // Foto opcional (2026-12-20, reel "15 detalles": opiniones con fotos). El navegador ya la achica a 1200 px.
+    // Se guarda como las fotos del editor (fotos:<huella>, se ve en /f/<huella>.jpg).
+    let foto = "";
+    if (b.foto) {
+      const b64 = String(b.foto).replace(/^data:image\/jpeg;base64,/, "");
+      const buf = /^[A-Za-z0-9+/]+=*$/.test(b64) ? Buffer.from(b64, "base64") : null;
+      if (!buf || buf.length < 2000 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf.length > 1500000) return res.status(400).json({ error: "No pudimos leer la foto. Probá con otra o mandá la opinión sin foto." });
+      if (await db.comando("HEXISTS", CLAVE, claveOp)) return res.status(400).json({ error: "Ya recibimos tu opinión de esta compra. ¡Gracias!" });
+      const codigo = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 24);
+      await db.comando("SET", "fotos:" + codigo, buf.toString("base64"), "NX");
+      foto = `f/${codigo}.jpg`;
+    }
+    const opinion = { numero, nombre, estrellas, texto, fecha: new Date().toISOString(), productos: ids, ...(foto ? { foto } : {}) };
     if (!(await db.comando("HSETNX", CLAVE, claveOp, JSON.stringify(opinion)))) return res.status(400).json({ error: "Ya recibimos tu opinión de esta compra. ¡Gracias!" });
 
     if (process.env.RESEND_API_KEY && process.env.AVISOS_EMAIL) {
       await mandar({
         from: process.env.RESEND_FROM || `${M.nombre} <onboarding@resend.dev>`, to: [process.env.AVISOS_EMAIL],
         subject: `Nueva opinión: ${"★".repeat(estrellas)}${"☆".repeat(5 - estrellas)} de ${nombre}`,
-        html: `<p><b>${esc(nombre)}</b> opinó sobre el pedido ${esc(numero)}: ${"★".repeat(estrellas)}${"☆".repeat(5 - estrellas)}</p><p>${esc(texto) || "(sin comentario)"}</p>
+        html: `<p><b>${esc(nombre)}</b> opinó sobre el pedido ${esc(numero)}: ${"★".repeat(estrellas)}${"☆".repeat(5 - estrellas)}</p><p>${esc(texto) || "(sin comentario)"}</p>${foto ? `<p><img src="${WEB}/${foto}" alt="Foto de la opinión" style="max-width:320px;border-radius:10px"></p>` : ""}
           <p>Ya se muestra en la página del producto. Solo si es spam o un insulto: <a href="${WEB}/api/opiniones?ocultar=${encodeURIComponent(claveOp)}&f=${firma("ocultar:" + claveOp)}">ocultarla</a>.</p>`
       }).catch(e => console.error("Email de opinión", e.message));
     }
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, ...(foto ? { foto } : {}) });
   } catch (e) {
     console.error("Opiniones", e.message);
     return res.status(500).json({ error: "Algo salió mal. Probá de nuevo en un momento." });

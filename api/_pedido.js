@@ -56,6 +56,8 @@ async function armarPedido(body, base, { transferencia = false, nav = null } = {
   }));
   if (opcion.precio > 0) items.push({ id: "envio", title: opcion.nombre, quantity: 1, unit_price: opcion.precio, currency_id: "ARS" });
 
+  const R = CATALOGO.regalo || {};
+  const regalo = R.activo && R.nombre && subtotal > 0 && subtotal >= (Number(R.desde) || 0) ? String(R.nombre) : "";
   const numero = "NR-" + Date.now().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 5).toUpperCase();
   return {
     numero, cliente, entrega, items,
@@ -63,7 +65,9 @@ async function armarPedido(body, base, { transferencia = false, nav = null } = {
     notificationUrl: `${base}/api/webhook-mp`,
     // Todo el pedido viaja con el pago: el aviso por email y el envío lo leen de acá
     metadata: { pedido: numero, cliente, entrega,
-      detalle: items.filter(i => i.id !== "envio").map(i => `${i.quantity} x ${i.title} ($${i.unit_price})`),
+      detalle: [...items.filter(i => i.id !== "envio").map(i => `${i.quantity} x ${i.title} ($${i.unit_price})`),
+        // Regalo automático (productos.js → regalo): el dueño lo ve en el email y en el editor para mandarlo con el pedido
+        ...(regalo ? [`REGALO (sin cargo): ${regalo}`] : [])],
       productos: lineas.map(l => ({ id: l.producto.id, color: l.color ? l.color.id : "", talle: l.talle, cant: l.cant })), subtotal: cuenta.total,
       ...(cupon ? { cupon: cupon.codigo } : {}),
       ...(nav ? { nav } : {}),   // cookies del píxel, IP y navegador: para la API de Conversiones de Meta (_meta.js)
