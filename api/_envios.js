@@ -35,22 +35,6 @@ function cajaDe(p) {
   return cajas[p.caja] || cajas[p.cat] || cajas.botas;
 }
 
-// Varias cajas en un solo paquete: encimadas (largo y ancho de la caja más grande, altos sumados, pesos sumados).
-// Si la pila queda muy alta, va en dos columnas una al lado de la otra.
-function paqueteJunto(items) {
-  const largo = Math.max(...items.map(i => i.length)), ancho = Math.max(...items.map(i => i.width));
-  const alto = items.reduce((a, i) => a + i.height, 0), peso = items.reduce((a, i) => a + i.weight, 0);
-  const dos = alto > largo;
-  return {
-    weight: peso, length: largo,
-    width: dos ? ancho * 2 : ancho,
-    height: dos ? Math.ceil(items.length / 2) * Math.max(...items.map(i => i.height)) : alto,
-    // Zipnova pide sku (o classification_id) en cada paquete: va el del primer par
-    sku: String(items[0].sku),
-    description_1: `${items.length} pares de calzado`
-  };
-}
-
 // Duración ISO de Zipnova ("P3D", "PT24H") → días
 function dias(iso) {
   const m = /P(?:(\d+)D)?(?:T(\d+)H)?/.exec(iso || "");
@@ -67,9 +51,9 @@ async function cotizarZipnova({ cp, provincia, localidad, lineas, valor }) {
       items.push({ sku: String(producto.id), description: producto.nombre, weight: c.peso, height: c.alto, width: c.ancho, length: c.largo });
     }
   }
-  // Con 2 pares o más, Zipnova no cotizaba (cada caja suelta era un bulto aparte y Correo Argentino no trae opciones):
-  // el carrito caía siempre al precio fijo por zona y sin retiro en sucursal (2026-12-19). Ahora las cajas van juntas
-  // en un solo paquete (encimadas). Al crear el envío se arma igual (empaque "junto", ver _procesar.js).
+  // Con 2 pares o más, con type_packaging "none" Zipnova no cotizaba y el carrito caía siempre al precio fijo por zona
+  // (2026-12-19). Ahora Zipnova arma el paquete ("dynamic"). Al crear el envío se manda igual (empaque "junto", _procesar.js).
+  // Ojo: "packages" no sirve (pide sku cargado en Zipnova o classification_id).
   const junto = items.length > 1;
   const body = {
     account_id: Number(process.env.ZIPNOVA_ACCOUNT_ID),
@@ -204,4 +188,4 @@ function lineasDelPedido(items, productos, { exigirPrecio = true, exigirTalle = 
   return lineas;
 }
 
-module.exports = { cotizar, lineasDelPedido, PROVINCIAS, paqueteJunto };
+module.exports = { cotizar, lineasDelPedido, PROVINCIAS };

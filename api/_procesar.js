@@ -37,7 +37,7 @@ async function crearEnvioZipnova(numero, m) {
     carrier_id: e.zipnova && e.zipnova.carrier_id,
     process_immediately: process.env.ZIPNOVA_PROCESAR === "no" ? 0 : 1,
     destination: destino,
-    // Con 2 pares o más la cotización se hizo con las cajas juntas en un paquete: el envío se crea igual
+    // Con 2 pares o más la cotización se hizo con type_packaging "dynamic" (Zipnova arma el paquete): el envío se crea igual
     ...(items.length > 1 && e.zipnova && e.zipnova.empaque === "junto"
       ? { items, type_packaging: "dynamic" }
       : { items, type_packaging: "none" })
