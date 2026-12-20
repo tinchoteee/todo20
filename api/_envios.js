@@ -45,6 +45,8 @@ function paqueteJunto(items) {
     weight: peso, length: largo,
     width: dos ? ancho * 2 : ancho,
     height: dos ? Math.ceil(items.length / 2) * Math.max(...items.map(i => i.height)) : alto,
+    // Zipnova pide sku (o classification_id) en cada paquete: va el del primer par
+    sku: String(items[0].sku),
     description_1: `${items.length} pares de calzado`
   };
 }
