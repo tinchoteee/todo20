@@ -36,9 +36,11 @@ async function crearEnvioZipnova(numero, m) {
     logistic_type: e.zipnova && e.zipnova.logistic_type,
     carrier_id: e.zipnova && e.zipnova.carrier_id,
     process_immediately: process.env.ZIPNOVA_PROCESAR === "no" ? 0 : 1,
-    type_packaging: "none",
     destination: destino,
-    items
+    // Con 2 pares o más la cotización se hizo con las cajas juntas en un paquete: el envío se crea igual
+    ...(items.length > 1 && e.zipnova && e.zipnova.empaque === "junto"
+      ? { packages: [require("./_envios.js").paqueteJunto(items)] }
+      : { items, type_packaging: "none" })
   };
   const r = await fetch("https://api.zipnova.com.ar/v2/shipments", {
     method: "POST",

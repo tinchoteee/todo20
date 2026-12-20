@@ -35,6 +35,20 @@ function cajaDe(p) {
   return cajas[p.caja] || cajas[p.cat] || cajas.botas;
 }
 
+// Varias cajas en un solo paquete: encimadas (largo y ancho de la caja más grande, altos sumados, pesos sumados).
+// Si la pila queda muy alta, va en dos columnas una al lado de la otra.
+function paqueteJunto(items) {
+  const largo = Math.max(...items.map(i => i.length)), ancho = Math.max(...items.map(i => i.width));
+  const alto = items.reduce((a, i) => a + i.height, 0), peso = items.reduce((a, i) => a + i.weight, 0);
+  const dos = alto > largo;
+  return {
+    weight: peso, length: largo,
+    width: dos ? ancho * 2 : ancho,
+    height: dos ? Math.ceil(items.length / 2) * Math.max(...items.map(i => i.height)) : alto,
+    description_1: `${items.length} pares de calzado`
+  };
+}
+
 // Duración ISO de Zipnova ("P3D", "PT24H") → días
 function dias(iso) {
   const m = /P(?:(\d+)D)?(?:T(\d+)H)?/.exec(iso || "");
@@ -51,14 +65,17 @@ async function cotizarZipnova({ cp, provincia, localidad, lineas, valor }) {
       items.push({ sku: String(producto.id), description: producto.nombre, weight: c.peso, height: c.alto, width: c.ancho, length: c.largo });
     }
   }
+  // Con 2 pares o más, Zipnova no cotizaba (cada caja suelta era un bulto aparte y Correo Argentino no trae opciones):
+  // el carrito caía siempre al precio fijo por zona y sin retiro en sucursal (2026-12-19). Ahora las cajas van juntas
+  // en un solo paquete (encimadas). Al crear el envío se arma igual (empaque "junto", ver _procesar.js).
+  const junto = items.length > 1;
   const body = {
     account_id: Number(process.env.ZIPNOVA_ACCOUNT_ID),
     ...(process.env.ZIPNOVA_ORIGIN_ID ? { origin_id: Number(process.env.ZIPNOVA_ORIGIN_ID) } : {}),
     source: "nacireina-web",
     destination: { zipcode: cp, state: provincia, ...(localidad ? { city: localidad } : {}) },
     declared_value: valor,
-    items,
-    type_packaging: "none",
+    ...(junto ? { packages: [paqueteJunto(items)] } : { items, type_packaging: "none" }),
     sort_by: "price"
   };
   let r;
@@ -101,7 +118,7 @@ async function cotizarZipnova({ cp, provincia, localidad, lineas, valor }) {
       precio,
       dias: { min: o.delivery_time?.min ?? dias(t.min), max: o.delivery_time?.max ?? dias(t.max) },
       // Datos que hacen falta para crear el envío en Zipnova
-      zipnova: { carrier_id: o.carrier.id, service_type: o.service_type.code, logistic_type: o.logistic_type },
+      zipnova: { carrier_id: o.carrier.id, service_type: o.service_type.code, logistic_type: o.logistic_type, ...(junto ? { empaque: "junto" } : {}) },
       sucursales: sucursal ? (o.pickup_points || []).map(s => ({
         id: String(s.point_id),
         nombre: s.description,
@@ -185,4 +202,4 @@ function lineasDelPedido(items, productos, { exigirPrecio = true, exigirTalle = 
   return lineas;
 }
 
-module.exports = { cotizar, lineasDelPedido, PROVINCIAS };
+module.exports = { cotizar, lineasDelPedido, PROVINCIAS, paqueteJunto };
