@@ -42,7 +42,7 @@
   // Regalo automático (2026-12-20, reel "15 detalles"): con la compra (o desde "desde" en productos) se suma el regalo
   // solo: se ve en la página del producto, en el carrito (y en su barra si desde > 0) y en el email del pedido.
   // activo: false = no se muestra. desde: 0 = con cualquier compra. Lo entrega el dueño con el pedido.
-  regalo: { activo: false, nombre: "2 pares de medias", desde: 0 },
+  regalo: { activo: true, nombre: "2 pares de medias", desde: 56000 },   // 2026-12-20: pedido del dueño, desde $56.000
   // Fiestas (2026-12-17, mismo reel): franja arriba con cuenta regresiva y aviso "llega antes de Navidad" en cada producto.
   // envioHasta: última compra con envío por correo que llega para la fecha (con los días de diasEstimados.min).
   // retiroHasta: después de envioHasta se ofrece comprar online y retirar en el local hasta esta hora.
