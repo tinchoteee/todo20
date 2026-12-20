@@ -102,6 +102,7 @@ const STOCK_FIJO = [
   { id: "2026-12-13-jean", pares: { "111|jean|35": 0, "111|jean|36": 1, "111|jean|37": 1, "111|jean|38": 1, "111|jean|39": 1, "111|jean|40": 1 } },
   { id: "2026-12-15-grecia-suela", pares: { "116|suela|35": 0, "116|suela|36": 1, "116|suela|37": 0, "116|suela|38": 1, "116|suela|39": 0, "116|suela|40": 0 } },
   { id: "2026-12-16-strass", pares: { "121|negro|35": 1, "121|negro|36": 0, "121|negro|37": 0, "121|negro|38": 1, "121|negro|39": 0, "121|negro|40": 0 } },
+  { id: "2026-12-20-dos-hebillas", pares: { "131|chocolate|37": 0, "131|chocolate|38": 1, "131|chocolate|39": 0, "131|chocolate|40": 0, "131|suela|37": 1, "131|suela|38": 1, "131|suela|39": 1, "131|suela|40": 1 } },
 ];
 async function aplicarStockFijo() {
   if (!db.hayDB()) return;
