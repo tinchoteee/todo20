@@ -959,7 +959,7 @@ async function pagarConTarjeta(formData) {
       location.href = `${location.pathname}?pago=${r.estado}`;
       return;
     }
-    $("#falta3").textContent = r.error || "El pago fue rechazado. Probá con otra pagoTarjeta.";
+    $("#falta3").textContent = r.error || "El pago fue rechazado. Probá con otra tarjeta.";
   } catch (err) {
     $("#falta3").textContent = err.message;
     if (/agot/i.test(err.message)) actualizarStock();
