@@ -39,6 +39,10 @@
   // pack: promo por pares (2026-12-17, idea de un reel que mandó el dueño: "llevá 2, ahorrá 10%"). Llevando "pares" o más,
   // "porcentaje" OFF en los productos. sumar: false = no se suma al de monto (se aplica el mayor). Para sacarla: borrar "pack".
   descuento: { desde: 220000, porcentaje: 10, pack: { pares: 2, porcentaje: 10, sumar: false } },
+  // Regalo automático (2026-12-20, reel "15 detalles"): con la compra (o desde "desde" en productos) se suma el regalo
+  // solo: se ve en la página del producto, en el carrito (y en su barra si desde > 0) y en el email del pedido.
+  // activo: false = no se muestra. desde: 0 = con cualquier compra. Lo entrega el dueño con el pedido.
+  regalo: { activo: false, nombre: "2 pares de medias", desde: 0 },
   // Fiestas (2026-12-17, mismo reel): franja arriba con cuenta regresiva y aviso "llega antes de Navidad" en cada producto.
   // envioHasta: última compra con envío por correo que llega para la fecha (con los días de diasEstimados.min).
   // retiroHasta: después de envioHasta se ofrece comprar online y retirar en el local hasta esta hora.

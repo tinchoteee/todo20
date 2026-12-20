@@ -199,6 +199,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
   </div>
 
+  <!-- Foto ampliada (zoom en el material) -->
+  <div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
+    <button type="button" class="visor-cerrar" id="visorCerrar" aria-label="Cerrar la foto">×</button>
+    <div class="visor-lienzo" id="visorLienzo"><img id="visorImg" alt=""></div>
+    <p class="visor-ayuda" id="visorAyuda">Tocá la foto para acercar</p>
+  </div>
+
   <!-- PRODUCTO -->
   <div id="vista-producto" hidden>
     <div class="wrap">
@@ -212,6 +219,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div>
             <p class="cat-lbl" id="pCat"></p>
             <h1 id="pNombre"></h1>
+            <button type="button" class="fav fav-prod" id="pFav" hidden></button>
           </div>
           <a class="estrellas-link" id="pEstrellas" href="#opiniones" hidden></a>
           <div class="precio" id="pPrecio"></div>
@@ -219,6 +227,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <p class="llega" id="pLlega" hidden></p>
           <p class="fiestas-prod" id="pFiestas" hidden></p>
           <p class="pack-prod" id="pPack" hidden></p>
+          <p class="pack-prod regalo-prod" id="pRegalo" hidden></p>
           <p class="desc" id="pDesc"></p>
           <div id="pColoresBox">
             <div class="lbl">Color <span id="pColorNombre"></span></div>
@@ -232,6 +241,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           </div>
           <p class="aviso-error" id="pFalta" aria-live="polite"></p>
           <div id="pAcciones" style="display:grid;gap:10px"></div>
+          <div class="combo" id="pCombo" hidden></div>
           <ul class="beneficios">
             <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span id="pGratis">Envíos a todo el país por correo.</span></li>
             <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>Retiro gratis en el local de Ramos Mejía.</span></li>

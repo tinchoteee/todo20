@@ -36,7 +36,9 @@ const ICONO = (() => {
     camion: svg('<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
     regalo: svg('<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9 8 12 8zm0 0c1.5-3 5-3.5 5-1.2C17 8 15 8 12 8z"/>'),
     arbol: svg('<path d="M12 3l5 7h-2.5l4 6h-13l4-6H7z"/><path d="M12 16v4"/>'),
-    etiqueta: svg('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>')
+    etiqueta: svg('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>'),
+    corazon: svg('<path d="M12 20s-7.5-4.6-9-9.4C2 7.3 4.2 4.5 7.3 4.5c2 0 3.6 1.2 4.7 2.9 1.1-1.7 2.7-2.9 4.7-2.9 3.1 0 5.3 2.8 4.3 6.1-1.5 4.8-9 9.4-9 9.4z"/>'),
+    lupa: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4M11 8.5v5M8.5 11h5"/>')
   };
 })();
 const iconoFiestas = () => /navidad/i.test(FIESTAS && FIESTAS.nombre || "") ? ICONO.arbol : ICONO.regalo;
@@ -97,7 +99,7 @@ const medir = (evento, datos, id) => { medirGoogle(evento, datos, id); return pi
 // Google Tag Manager (index.html): los mismos momentos con los nombres de Google Analytics 4
 // (view_item, add_to_cart, begin_checkout, purchase, search). En GTM se usan con un activador "Evento personalizado".
 function medirGoogle(evento, d, id) {
-  const nombre = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout", Purchase: "purchase", Search: "search" }[evento];
+  const nombre = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout", Purchase: "purchase", Search: "search", AddToWishlist: "add_to_wishlist" }[evento];
   if (!nombre) return;
   const dl = window.dataLayer = window.dataLayer || [];
   const ga = typeof window.gtag === "function" ? window.gtag : null;   // Google Analytics directo (index.html)
@@ -182,6 +184,9 @@ const DESCUENTO = CATALOGO.descuento || { desde: 0, porcentaje: 0 };
 // Promo por pares ("llevá 2, ahorrá 10%", productos.js → descuento.pack). Si no se suma al descuento por monto y es igual
 // o mayor, el de monto ya no se anuncia (cualquiera que llegue a ese monto ya tiene el de pares).
 const PACK = aplicarAjustes.pack(DESCUENTO);
+// Regalo automático (reel "15 detalles", 2026-12-20): productos.js → regalo. desde 0 = con cualquier compra
+const REGALO = CATALOGO.regalo && CATALOGO.regalo.activo && CATALOGO.regalo.nombre ? CATALOGO.regalo : null;
+const regaloLogrado = sub => Boolean(REGALO && sub > 0 && sub >= (REGALO.desde || 0));
 const MONTO_VISIBLE = DESCUENTO.desde > 0 && DESCUENTO.porcentaje > 0 && !(PACK && !PACK.sumar && PACK.porcentaje >= DESCUENTO.porcentaje);
 // Código de descuento (productos.js → cupones): se guarda en el navegador; también llega con ?cupon=CODIGO
 let cupon = null;
@@ -288,7 +293,7 @@ function pintarCarrito() {
           <span class="m">${precioDe(p, i.color) > 0 ? pesos(precioDe(p, i.color) * i.cant) : "A consultar"}</span>
         </div>
       </div>
-    </div>`; }).join("") : `<div class="vacio"><img class="isotipo-grande" src="img/isotipo.svg" alt="">Tu carrito está vacío.<br><br><a class="link" href="#catalogo" data-cerrar>Ver productos</a></div>`;
+    </div>`; }).join("") + (regaloLogrado(subtotal()) ? `<div class="item item-regalo"><span class="mini">${ICONO.regalo}</span><div><b>De regalo: ${esc(REGALO.nombre)}</b><div class="det">Va con tu pedido, sin cargo</div></div></div>` : "") : `<div class="vacio"><img class="isotipo-grande" src="img/isotipo.svg" alt="">Tu carrito está vacío.<br><br><a class="link" href="#catalogo" data-cerrar>Ver productos</a></div>`;
 
   const sub = subtotal();
   const sinPrecio = carrito.some(i => !(precioDe(producto(i.id), i.color) > 0));
@@ -324,6 +329,7 @@ function pintarAvisoPack(cta) {
 function pintarBarraBeneficios(sub) {
   const metas = [];
   if (ENVIO.gratisDesde > 0) metas.push({ monto: ENVIO.gratisDesde, texto: "envío gratis", logrado: "¡Tenés envío gratis!", ic: ICONO.camion });
+  if (REGALO && REGALO.desde > 0) metas.push({ monto: REGALO.desde, texto: "regalo", logrado: `¡Te ganaste ${REGALO.nombre} de regalo!`, ic: ICONO.regalo });
   if (MONTO_VISIBLE) metas.push({ monto: DESCUENTO.desde, texto: `${DESCUENTO.porcentaje}% OFF`, logrado: `¡Tenés ${DESCUENTO.porcentaje}% OFF en tu compra!`, ic: ICONO.etiqueta });
   metas.sort((a, b) => a.monto - b.monto);
   $("#barraGratis").hidden = !metas.length;
@@ -358,6 +364,10 @@ $("#iniciarCompra").addEventListener("click", cerrarCarrito);
 
 // ---------- Inicio y catálogo ----------
 let catActual = "todo";
+// Favoritos (corazón, idea del reel "15 detalles", 2026-12-20): se guardan en el navegador del cliente
+const FAVS = new Set(leer("nacireina-favs", []).filter(id => typeof id === "number"));
+const enCatActual = p => catActual === "todo" || (catActual === "favoritos" ? FAVS.has(p.id) : p.cat === catActual);
+const botonFav = p => `<button type="button" class="fav" data-fav="${p.id}" aria-pressed="${FAVS.has(p.id)}" aria-label="${FAVS.has(p.id) ? "Sacar de favoritos" : "Guardar en favoritos"}: ${esc(p.nombre)}">${ICONO.corazon}</button>`;
 
 function tarjeta(p) {
   const cols = p.colores || [];
@@ -368,7 +378,7 @@ function tarjeta(p) {
     ? fotos.map((f, i) => `<img src="${esc(f)}" alt="${i ? "" : esc(p.nombre)}" loading="lazy"${i ? "" : ' class="on"'}>`).join("")
     : img(fotoDe(p), p.nombre);
   return `<a class="card${p.agotado ? " agotado" : ""}" href="${linkProd(p)}" data-ruta="p/${p.id}">
-    <div class="foto${carrusel ? " carrusel" : ""}">${fotoHtml}${p.agotado ? '<span class="tag">Agotado</span>' : rangoDe(p) ? "" : '<span class="tag">Consultar</span>'}</div>
+    <div class="foto${carrusel ? " carrusel" : ""}">${fotoHtml}${botonFav(p)}${p.agotado ? '<span class="tag">Agotado</span>' : rangoDe(p) ? "" : '<span class="tag">Consultar</span>'}</div>
     <div>
       <h3>${esc(p.nombre)}</h3>
       <div class="meta">${esc(nombreCat(p.cat))}${cols.length > 1 ? ` · ${cols.length} colores` : cols.length ? ` · ${esc(cols[0].nombre)}` : ""}</div>
@@ -389,7 +399,7 @@ function filtrados() {
   const orden = p => CATS.findIndex(c => c.id === p.cat);
   const precio = p => (rangoDe(p) || {}).min || Infinity;
   return PRODUCTOS
-    .filter(p => catActual === "todo" || p.cat === catActual)
+    .filter(enCatActual)
     .filter(p => !filtro.talle || (p.talles.includes(filtro.talle) && talleDisponible(p, null, filtro.talle)))
     .filter(p => { if (!palabras.length) return true;
       const donde = sinAcentos([p.nombre, p.desc, nombreCat(p.cat), busquedaCat(p.cat), ...(p.colores || []).filter(c => !c.agotado).map(c => c.nombre)].join(" "));
@@ -416,8 +426,14 @@ function filtrados() {
   });
 }
 
+function pintarCats() {
+  // "Favoritos" va al lado de "Todo" (en el celu la fila se desliza y al final no se vería)
+  const fav = FAVS.size ? `<button class="cat cat-fav" data-cat="favoritos" aria-pressed="${catActual === "favoritos"}">${ICONO.corazon} Favoritos (${FAVS.size})</button>` : "";
+  $("#cats").innerHTML = CATS.map(c => `<button class="cat" data-cat="${c.id}" aria-pressed="${c.id === catActual}">${c.nombre}</button>${c.id === "todo" ? fav : ""}`).join("");
+}
 function pintarCatalogo() {
-  $("#cats").innerHTML = CATS.map(c => `<button class="cat" data-cat="${c.id}" aria-pressed="${c.id === catActual}">${c.nombre}</button>`).join("");
+  if (catActual === "favoritos" && !FAVS.size) catActual = "todo";
+  pintarCats();
   // Agrupados por categoría; los agotados van al final
   const orden = p => CATS.findIndex(c => c.id === p.cat);
   const grilla = $("#grilla");
@@ -438,7 +454,7 @@ function pintarCatalogo() {
           <div class="fila-scroll">${ps.map(tarjeta).join("")}</div>
         </div>` : "";
       }).join("")
-    : PRODUCTOS.filter(p => catActual === "todo" || p.cat === catActual)
+    : PRODUCTOS.filter(enCatActual)
         .sort((a, b) => a.agotado - b.agotado || orden(a) - orden(b)).map(tarjeta).join("");
   document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", a.dataset.cat === catActual));
   const activa = $("#cats .cat[aria-pressed=true]");
@@ -505,9 +521,10 @@ function mostrarProducto(id, colorPedido) {
   $("#calcRes").innerHTML = "";
   pintarProducto();
 
+  const combo = pintarCombo(p);
   const rel = PRODUCTOS.filter(x => x.id !== p.id && x.cat === p.cat);
   const otros = PRODUCTOS.filter(x => x.id !== p.id && x.cat !== p.cat);
-  const sugeridos = [...rel, ...otros].filter(x => !x.agotado).slice(0, 4);
+  const sugeridos = [...rel, ...otros].filter(x => !x.agotado && !combo.includes(x.id)).slice(0, 4);
   $("#grillaRel").innerHTML = sugeridos.map(tarjeta).join("");
   $("#relacionados").hidden = !sugeridos.length;
 }
@@ -527,7 +544,7 @@ function pintarProducto() {
   const colFoto = colorDe(p, sel.color);
   // Si el color elegido todavía no tiene foto propia, se aclara que la foto es de otro color
   const nota = colFoto && !colFoto.foto && !sel.foto ? `<span class="foto-nota">Foto de referencia en otro color · este modelo también viene en ${esc(colFoto.nombre)}</span>` : "";
-  $("#fotoGrande").innerHTML = img(actual, p.nombre).replace(' loading="lazy"', "") + nota;
+  $("#fotoGrande").innerHTML = img(actual, p.nombre).replace(' loading="lazy"', "") + nota + (actual ? `<span class="lupa-ic" aria-hidden="true">${ICONO.lupa}</span>` : "");
   $("#miniaturas").innerHTML = fotos.length > 1 ? fotos.map(f => `<button data-foto="${esc(f.src)}" data-color="${f.color || ""}" aria-pressed="${f.src === actual}" aria-label="${f.puesta ? "Ver puesto" : "Ver foto"}"${f.puesta ? ' class="puesta"' : ""}>${img(f.src)}${f.puesta ? '<span class="et-puesta">Puesto</span>' : ""}</button>`).join("") : "";
 
   const colSel = colorDe(p, sel.color);
@@ -560,6 +577,9 @@ function pintarProducto() {
   $("#pFiestas").hidden = !fi; $("#pFiestas").innerHTML = fi;
   $("#pPack").hidden = !(PACK && tienePrecio && !p.agotado);
   if (PACK) $("#pPack").innerHTML = `${ICONO.regalo} <b>Llevá ${PACK.pares} pares y ahorrá ${PACK.porcentaje}%</b> en los dos. Combinalos como quieras.`;
+  $("#pRegalo").hidden = !(REGALO && tienePrecio && !p.agotado);
+  if (REGALO) $("#pRegalo").innerHTML = `${ICONO.regalo} <b>De regalo: ${esc(REGALO.nombre)}</b> ${REGALO.desde > 0 ? `con tu compra desde ${pesos(REGALO.desde)}` : "con tu compra"}.`;
+  $("#pFav").outerHTML = botonFav(p).replace('class="fav"', 'class="fav fav-prod" id="pFav"');
 
   const consulta = `¡Hola ${MARCA.nombre}! Quiero consultar por ${p.nombre}${colSel ? " color " + colSel.nombre : ""}${sel.talle ? " talle " + sel.talle : ""}.`;
   const botonWa = texto => `<a class="btn btn-wa${tienePrecio ? "" : " lleno"}" href="${wa(consulta)}" target="_blank" rel="noopener">${texto}</a>`;
@@ -590,6 +610,7 @@ $("#vista-producto").addEventListener("click", e => {
     // El botón confirma que se agregó (idea tomada de 21st.dev) y después se abre el carrito
     const btn = $("#agregarBtn");
     if (btn) { btn.classList.add("agregado"); btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>¡Agregado al carrito!`; }
+    volarAlCarrito($("#fotoGrande img"), btn);
     festejar(btn);
     setTimeout(abrirCarrito, SIN_MOVIMIENTO ? 0 : 700);
   }
@@ -1301,7 +1322,8 @@ function festejar(desde) {
 // Solo de compras reales: el link para opinar llega por email después de la compra (api/opiniones.js),
 // o desde la página del producto con el número de pedido y el email de la compra.
 let OPINIONES = [];
-const estrellasTxt = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+// Cada estrella va aparte para que se "enciendan" una por una al verse (estrellas animadas, reel "15 detalles")
+const estrellasTxt = n => [1, 2, 3, 4, 5].map(k => `<i class="${k <= Math.round(n) ? "llena" : ""}" style="--k:${k}">★</i>`).join("");
 function pintarOpiniones() {
   const id = sel.id, lista = OPINIONES.filter(o => (o.productos || []).includes(id));
   $("#pEstrellas").hidden = !lista.length;
@@ -1317,14 +1339,25 @@ function pintarOpiniones() {
   $("#opLista").innerHTML = lista.slice(0, 12).map(o => `<div class="opinion">
     <span class="estrellas" aria-label="${o.estrellas} de 5 estrellas">${estrellasTxt(o.estrellas)}</span>
     ${o.texto ? `<p>${esc(o.texto)}</p>` : ""}
+    ${o.foto ? `<button type="button" class="op-foto" data-src="${esc(o.foto)}" aria-label="Ver la foto de ${esc(o.nombre)} en grande"><img src="${esc(o.foto)}" alt="" loading="lazy"></button>` : ""}
     <small>${esc(o.nombre)} · ${new Date(o.fecha).toLocaleDateString("es-AR", { month: "long", year: "numeric" })}</small>
   </div>`).join("");
+  animarEstrellas($("#vista-producto"));
 }
 window.addEventListener("hashchange", () => setTimeout(pintarOpiniones, 0));
 $("#pEstrellas").addEventListener("click", e => { e.preventDefault(); $("#opiniones").scrollIntoView({ behavior: SIN_MOVIMIENTO ? "auto" : "smooth" }); });
 fetch("/api/opiniones").then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.opiniones)) { OPINIONES = d.opiniones; pintarOpiniones(); } }).catch(() => {});
 
 // Formulario para opinar. Con link del email: { numero, ids, k }. Desde la página del producto: { producto }
+// Achica una foto en el navegador (máx. "lado" px, JPG) antes de mandarla: llega rápido aunque sea del celular
+async function achicarFoto(archivo, lado) {
+  const bmp = "createImageBitmap" in window ? await createImageBitmap(archivo, { imageOrientation: "from-image" }).catch(() => null) : null;
+  const fuente = bmp || await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); });
+  const w = fuente.width, h = fuente.height, k = Math.min(1, lado / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(fuente, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .82);
+}
 function abrirOpinion(datos) {
   const conLink = Boolean(datos.k);
   const nombres = conLink ? String(datos.ids).split("-").map(i => producto(+i)).filter(Boolean).map(p => p.nombre) : [producto(datos.producto)?.nombre].filter(Boolean);
@@ -1337,10 +1370,24 @@ function abrirOpinion(datos) {
     <div class="campo"><label for="opEmail">Email de la compra</label><input class="in" id="opEmail" type="email" autocomplete="email" value="${esc(guardados.email || "")}"></div></div>`}
     <div class="op-estrellas" id="opEstrellas" role="group" aria-label="Puntaje">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-pressed="false" aria-label="${n} ${n === 1 ? "estrella" : "estrellas"}">★</button>`).join("")}</div>
     <div class="campo"><label for="opTexto">Contanos qué te pareció <small>(opcional)</small></label><textarea class="in" id="opTexto" rows="4" maxlength="600"></textarea></div>
+    <div class="campo"><label for="opFoto">Sumá una foto de cómo te quedó <small>(opcional)</small></label>
+      <label class="op-subir"><input type="file" id="opFoto" accept="image/*"><span id="opFotoTxt">📷 Elegir foto</span></label>
+      <div class="op-vista" id="opFotoVista"></div></div>
     <div class="campo"><label for="opNombre">Tu nombre <small>(se muestra solo el nombre)</small></label><input class="in" id="opNombre" maxlength="30" autocomplete="given-name" value="${esc(String(guardados.nombre || "").split(" ")[0])}"></div>
     <p class="aviso-error" id="opFalta" aria-live="polite"></p>
     <button class="btn btn-negro" id="opEnviar">Enviar mi opinión</button>`;
   $("#resultado").hidden = false;
+  let fotoDato = "";
+  $("#opFoto").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    $("#opFotoTxt").textContent = "Preparando la foto…";
+    try {
+      fotoDato = await achicarFoto(f, 1200);
+      $("#opFotoVista").innerHTML = `<img src="${fotoDato}" alt="Tu foto"><button type="button" class="link" id="opFotoSacar">Sacar la foto</button>`;
+      $("#opFotoTxt").textContent = "📷 Cambiar foto";
+    } catch (err) { fotoDato = ""; $("#opFotoTxt").textContent = "📷 Elegir foto"; $("#opFalta").textContent = "No pudimos leer esa foto. Probá con otra."; }
+  });
+  $("#opFotoVista").addEventListener("click", e => { if (e.target.id === "opFotoSacar") { fotoDato = ""; $("#opFoto").value = ""; $("#opFotoVista").innerHTML = ""; $("#opFotoTxt").textContent = "📷 Elegir foto"; } });
   $("#opEstrellas").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     estrellas = +b.dataset.n;
@@ -1352,8 +1399,8 @@ function abrirOpinion(datos) {
     if (!estrellas) { $("#opFalta").textContent = "Tocá las estrellas para puntuar."; return; }
     $("#opEnviar").disabled = true;
     try {
-      await api("/api/opiniones", { ...extra, estrellas, texto: $("#opTexto").value, nombre: $("#opNombre").value });
-      if (!conLink) { OPINIONES.unshift({ nombre: String($("#opNombre").value || "Cliente").split(" ")[0], estrellas, texto: $("#opTexto").value.trim(), fecha: new Date().toISOString(), productos: [datos.producto] }); pintarOpiniones(); }
+      const r = await api("/api/opiniones", { ...extra, estrellas, texto: $("#opTexto").value, nombre: $("#opNombre").value, ...(fotoDato ? { foto: fotoDato } : {}) });
+      if (!conLink) { OPINIONES.unshift({ nombre: String($("#opNombre").value || "Cliente").split(" ")[0], estrellas, texto: $("#opTexto").value.trim(), fecha: new Date().toISOString(), productos: [datos.producto], foto: (r && r.foto) || "" }); pintarOpiniones(); }
       $("#resTit").textContent = "¡Gracias por tu opinión!";
       $("#resCuerpo").innerHTML = `<p style="margin:0">Ya la recibimos. Gracias por elegir ${MARCA.nombre} ${MARCA.emoji}</p><button type="button" class="btn btn-rosa" id="opSeguir">Seguir mirando</button>`;
       $("#opSeguir").addEventListener("click", () => { $("#resultado").hidden = true; });
@@ -1424,21 +1471,128 @@ if (MARCA.efectos3d && !SIN_MOVIMIENTO && "WebGLRenderingContext" in window) {
   };
   addEventListener("scroll", () => { if (!andando) { andando = true; requestAnimationFrame(loop); } }, { passive: true });
 }
-// Foto grande del producto: se inclina siguiendo al mouse (solo compu)
-if (!SIN_MOVIMIENTO && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-  const fg = document.getElementById("fotoGrande");
-  let ev = null, espera = false;
-  fg.addEventListener("mousemove", e => {
-    ev = e; if (espera) return; espera = true;
-    requestAnimationFrame(() => {
-      espera = false;
-      const r = fg.getBoundingClientRect();
-      fg.style.setProperty("--fg-ry", (((ev.clientX - r.left) / r.width - 0.5) * 8).toFixed(2) + "deg");
-      fg.style.setProperty("--fg-rx", (-((ev.clientY - r.top) / r.height - 0.5) * 6).toFixed(2) + "deg");
-    });
-  }, { passive: true });
-  fg.addEventListener("mouseleave", () => { fg.style.removeProperty("--fg-ry"); fg.style.removeProperty("--fg-rx"); });
+// ---------- Ideas del reel "15 detalles que la IA no le pone a tu tienda" (2026-12-20, pedido del dueño) ----------
+// Ya estaban: carrito de costado, barra de envío gratis, foto por color, botón que te sigue (celu), fecha de entrega,
+// aviso de stock y promo por pares. Se suman: zoom en el material, foto que vuela al carrito, favoritos,
+// opiniones con foto, estrellas animadas, "Armá tu combo" y regalo automático (productos.js → regalo).
+
+// Zoom en el material: en la compu la foto se agranda donde está el mouse; tocándola (compu o celu) se abre
+// ampliada a pantalla completa y otro toque acerca más (para ver el cuero, las costuras, la suela).
+const visor = {
+  abrir(src, alt) {
+    if (!src) return;
+    this.antes = document.activeElement;
+    const im = $("#visorImg"); im.src = src; im.alt = alt || ""; this.acercar(false);
+    $("#visor").hidden = false; document.body.classList.add("con-visor"); $("#visorCerrar").focus();
+  },
+  cerrar() { $("#visor").hidden = true; document.body.classList.remove("con-visor"); if (this.antes) this.antes.focus(); },
+  acercar(si, e) {
+    const im = $("#visorImg"), lienzo = $("#visorLienzo");
+    const r = im.getBoundingClientRect();
+    const fx = e && r.width ? (e.clientX - r.left) / r.width : .5, fy = e && r.height ? (e.clientY - r.top) / r.height : .5;
+    lienzo.classList.toggle("cerca", si);
+    im.style.width = si ? Math.round(Math.max(lienzo.clientWidth, lienzo.clientHeight) * 2.2) + "px" : "";
+    $("#visorAyuda").textContent = si ? "Deslizá para recorrer · tocá para alejar" : "Tocá la foto para acercar";
+    if (si) { lienzo.scrollLeft = fx * im.offsetWidth - lienzo.clientWidth / 2; lienzo.scrollTop = fy * im.offsetHeight - lienzo.clientHeight / 2; }
+  }
+};
+$("#visorCerrar").addEventListener("click", () => visor.cerrar());
+$("#visor").addEventListener("click", e => {
+  if (e.target.id === "visorImg") { const lienzo = $("#visorLienzo"); visor.acercar(!lienzo.classList.contains("cerca"), e); }
+  else if (e.target.id === "visor" || e.target.id === "visorLienzo") visor.cerrar();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#visor").hidden) visor.cerrar(); });
+{
+  const fg = $("#fotoGrande");
+  fg.addEventListener("click", e => { const im = fg.querySelector("img"); if (im) visor.abrir(im.currentSrc || im.src, im.alt); });
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    let espera = false, ev = null;
+    fg.addEventListener("mousemove", e => {
+      ev = e; if (espera) return; espera = true;
+      requestAnimationFrame(() => {
+        espera = false;
+        const im = fg.querySelector("img"); if (!im) return;
+        const r = fg.getBoundingClientRect();
+        im.style.transformOrigin = `${((ev.clientX - r.left) / r.width * 100).toFixed(1)}% ${((ev.clientY - r.top) / r.height * 100).toFixed(1)}%`;
+        fg.classList.add("lupa");
+      });
+    }, { passive: true });
+    fg.addEventListener("mouseleave", () => fg.classList.remove("lupa"));
+  }
 }
+
+// La foto del producto vuela hasta la bolsa del carrito al agregarlo
+function volarAlCarrito(origen, alterno) {
+  const destino = $("#abrirCarrito");
+  if (SIN_MOVIMIENTO || !origen || !destino || !origen.animate) return;
+  document.body.classList.remove("top-oculto");   // que se vea la bolsa aunque el encabezado estuviera escondido
+  let a = origen.getBoundingClientRect();
+  const visible = a.width && a.bottom > 0 && a.top < innerHeight;
+  if (!visible && alterno) a = alterno.getBoundingClientRect();
+  if (!a.width) return;
+  const lado = visible ? Math.min(a.width, a.height, 280) : 72;
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2;
+  const b = destino.getBoundingClientRect();
+  const dx = b.left + b.width / 2 - x0, dy = Math.max(b.top + b.height / 2, 30) - y0;
+  const clon = document.createElement("img");
+  clon.src = origen.currentSrc || origen.src; clon.alt = ""; clon.className = "volando";
+  clon.style.cssText = `left:${x0 - lado / 2}px;top:${y0 - lado / 2}px;width:${lado}px;height:${lado}px`;
+  document.body.append(clon);
+  clon.animate([
+    { transform: "translate(0,0) scale(1)", borderRadius: "18px" },
+    { transform: `translate(${dx * .35}px,${dy * .35 - 70}px) scale(.6) rotate(-8deg)`, offset: .4 },
+    { transform: `translate(${dx}px,${dy}px) scale(${28 / lado}) rotate(0)`, borderRadius: "50%", opacity: .7 }
+  ], { duration: 680, easing: "cubic-bezier(.55,0,.7,.2)" }).onfinish = () => clon.remove();
+}
+
+// Favoritos: corazón en cada tarjeta y en la página del producto. Se ven con el botón "Favoritos" arriba de los productos.
+function avisito(html) {
+  let t = $("#avisito");
+  if (!t) { t = document.createElement("div"); t.id = "avisito"; t.className = "avisito"; t.setAttribute("role", "status"); document.body.append(t); }
+  t.innerHTML = html; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fav]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = +b.dataset.fav, p = producto(id); if (!p) return;
+  const ahora = !FAVS.has(id);
+  if (ahora) FAVS.add(id); else FAVS.delete(id);
+  escribir("nacireina-favs", [...FAVS]);
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach(x => {
+    x.setAttribute("aria-pressed", ahora); x.setAttribute("aria-label", `${ahora ? "Sacar de favoritos" : "Guardar en favoritos"}: ${p.nombre}`);
+    x.classList.remove("late"); void x.offsetWidth; if (ahora && !SIN_MOVIMIENTO) x.classList.add("late");
+  });
+  if (ahora) { medir("AddToWishlist", { content_ids: [String(id)], content_name: p.nombre, content_type: "product", value: (rangoDe(p) || {}).min || 0 });
+    avisito(`${ICONO.corazon}<span>Guardado en <b>Favoritos</b>. Lo encontrás arriba de los productos.</span>`); }
+  if (catActual === "favoritos") pintarCatalogo(); else pintarCats();
+}, true);
+
+// "Armá tu combo": con la promo por pares, tres modelos de otras secciones con el precio que quedan llevando 2
+function pintarCombo(p) {
+  const box = $("#pCombo"); if (!box) return [];
+  if (!PACK || p.agotado || !rangoDe(p)) { box.hidden = true; return []; }
+  const vistas = new Set([p.cat]), lista = [];
+  const candidatos = PRODUCTOS.filter(x => x.id !== p.id && !x.agotado && rangoDe(x)).sort((a, b) => b.id - a.id);
+  for (const x of candidatos) { if (lista.length < 3 && !vistas.has(x.cat)) { vistas.add(x.cat); lista.push(x); } }
+  for (const x of candidatos) { if (lista.length < 3 && !lista.includes(x) && x.cat !== p.cat) lista.push(x); }
+  if (!lista.length) { box.hidden = true; return []; }
+  const pct = PACK.porcentaje;
+  box.innerHTML = `<p class="combo-tit">${ICONO.regalo} <b>Armá tu combo</b> · llevando ${PACK.pares} pares, ${pct}% OFF en ${PACK.pares === 2 ? "los dos" : "todos"}</p>
+    <div class="combo-lista">${lista.map(x => { const r = rangoDe(x); return `<a class="combo-item" href="${linkProd(x)}" data-ruta="p/${x.id}">
+      ${img(fotoDe(x), x.nombre)}<span><b>${esc(x.nombre)}</b><span class="combo-precio"><s>${pesos(r.min)}</s> ${r.min !== r.max ? "desde " : ""}<em>${pesos(Math.round(r.min * (100 - pct) / 100))}</em></span></span></a>`; }).join("")}</div>`;
+  box.hidden = false;
+  return lista.map(x => x.id);
+}
+
+// Estrellas que se encienden una por una cuando aparecen en pantalla
+const obsEstrellas = !SIN_MOVIMIENTO && "IntersectionObserver" in window
+  ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("ver"); obsEstrellas.unobserve(e.target); } }), { threshold: .6 }) : null;
+function animarEstrellas(raiz) {
+  if (!obsEstrellas) return;
+  raiz.querySelectorAll(".estrellas:not(.anim)").forEach(el => { el.classList.add("anim"); obsEstrellas.observe(el); });
+}
+// Fotos de las opiniones: se abren grandes en el visor
+$("#opLista").addEventListener("click", e => { const f = e.target.closest(".op-foto"); if (f) visor.abrir(f.dataset.src, "Foto de una clienta o cliente"); });
 
 // ---------- Encabezado que se esconde al bajar y vuelve al subir ----------
 // Reel guardado por el dueño (2026-12-09): en la prueba de Joseph Joseph, la cabecera que vuelve al subir
