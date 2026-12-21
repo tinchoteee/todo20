@@ -15,7 +15,7 @@ const { login, permisoValido } = require("./_admin.js");
 const { leerAjustes, olvidarCache, cargarExtra, usarExtra } = require("./_catalogo.js");
 const aplicarAjustes = require("../ajustes.js");
 
-const { moverStock, crearEnvioZipnova } = require("./_procesar.js");
+const { moverStock, crearEnvioZipnova, textoErrorEnvio } = require("./_procesar.js");
 
 const ESTADOS = ["esperando-transferencia", "pagado", "envio-creado", "despachado", "listo-para-retirar", "entregado", "cancelado"];
 
@@ -212,6 +212,24 @@ module.exports = async function handler(req, res) {
       const color = await nuevoColor(body);
       return res.status(200).json({ ok: true, color, ajustes: await leerAjustes() });
     }
+    // "Volver a intentar" crear el envío en Zipnova de un pedido pagado al que le falló
+    if (body.accion === "reintentar-envio") {
+      const numero = String(body.numero);
+      const pedido = await db.buscarPedido(numero);
+      if (!pedido) return res.status(404).json({ error: "No encontré ese pedido." });
+      if (pedido.envio) return res.status(200).json({ ok: true, pedido, aviso: "Ese pedido ya tiene el envío creado." });
+      const d = pedido.datos || pedido.datosEnvio;
+      if (!d || !d.entrega || !d.entrega.zipnova) return res.status(400).json({ error: "A este pedido le faltan los datos del envío: crealo desde el panel de Zipnova." });
+      let cambios;
+      try {
+        cambios = { envio: await crearEnvioZipnova(numero, d), estado: "envio-creado", envioError: undefined };
+      } catch (err) {
+        console.error("No se pudo crear el envío en Zipnova", numero, err.message);
+        cambios = { envioError: textoErrorEnvio(err) };
+      }
+      await db.actualizarPedido(numero, cambios);
+      return res.status(200).json({ ok: true, pedido: { ...pedido, ...cambios }, aviso: cambios.envio ? "Envío creado en Zipnova." : cambios.envioError });
+    }
     if (body.accion === "estado") {
       if (!ESTADOS.includes(body.estado)) return res.status(400).json({ error: "Estado desconocido." });
       const numero = String(body.numero);
@@ -246,7 +264,7 @@ module.exports = async function handler(req, res) {
             aviso = "Envío creado en Zipnova.";
           } catch (err) {
             console.error("No se pudo crear el envío en Zipnova", numero, err.message);
-            cambios.envioError = "No se pudo crear el envío automáticamente: crealo desde el panel de Zipnova.";
+            cambios.envioError = textoErrorEnvio(err);
             aviso = cambios.envioError;
           }
         }
