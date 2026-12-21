@@ -105,13 +105,34 @@ const STOCK_FIJO = [
   { id: "2026-12-20-dos-hebillas", pares: { "131|chocolate|37": 0, "131|chocolate|38": 1, "131|chocolate|39": 0, "131|chocolate|40": 0, "131|suela|37": 1, "131|suela|38": 1, "131|suela|39": 1, "131|suela|40": 1 } },
   // 2026-12-20 (regla del dueño): siempre todo el rango 35–40; los talles que no hay van en 0 (agotados) para poder reactivarlos desde el editor.
   { id: "2026-12-20-completar-talles", pares: { "119|negro|35": 0, "123|negro|35": 0, "123|negro|37": 0, "123|negro|38": 0, "123|negro|39": 0, "123|negro|40": 0, "130|camel|35": 0, "130|camel|36": 0, "126|plata|35": 0, "126|plata|38": 0, "131|chocolate|35": 0, "131|chocolate|36": 0, "131|suela|35": 0, "131|suela|36": 0 } },
+  // 2026-12-21 (pedido del dueño: "me entró mercadería nueva"): 1 par en cada talle del 35 al 40. `reponer` además saca esos talles de "agotado" en el editor.
+  { id: "2026-12-21-reponer-sandalias", reponer: true, pares: { "116|negro|35": 1, "116|negro|36": 1, "116|negro|37": 1, "116|negro|38": 1, "116|negro|39": 1, "116|negro|40": 1, "130|camel|35": 1, "130|camel|36": 1, "130|camel|37": 1, "130|camel|38": 1, "130|camel|39": 1, "130|camel|40": 1, "123|negro|35": 1, "123|negro|36": 1, "123|negro|37": 1, "123|negro|38": 1, "123|negro|39": 1, "123|negro|40": 1, "114|negro|35": 1, "114|negro|36": 1, "114|negro|37": 1, "114|negro|38": 1, "114|negro|39": 1, "114|negro|40": 1, "115|negro|35": 1, "115|negro|36": 1, "115|negro|37": 1, "115|negro|38": 1, "115|negro|39": 1, "115|negro|40": 1, "119|negro|35": 1, "119|negro|36": 1, "119|negro|37": 1, "119|negro|38": 1, "119|negro|39": 1, "119|negro|40": 1 } },
 ];
+// Talles repuestos: los saca de "sin talle" y desmarca el color y el modelo agotados (como reponerTalle del editor)
+async function reponerEnAjustes(claves) {
+  const ajustes = await db.leer(M.pre + "ajustes", {}) || {};
+  let cambio = false;
+  for (const k of claves) {
+    const [id, cid, t] = k.split("|");
+    const a = ajustes.productos && ajustes.productos[id];
+    if (!a) continue;
+    if (a.agotado) { a.agotado = false; cambio = true; }
+    const c = a.colores && a.colores[cid];
+    if (!c) continue;
+    if (c.agotado) { c.agotado = false; cambio = true; }
+    if (Array.isArray(c.sinTalle) && c.sinTalle.map(Number).includes(+t)) { c.sinTalle = c.sinTalle.filter(x => +x !== +t); cambio = true; }
+  }
+  if (cambio) await db.guardar(M.pre + "ajustes", ajustes);
+}
 async function aplicarStockFijo() {
   if (!db.hayDB()) return;
   for (const sf of STOCK_FIJO) {
     const candado = `${M.pre}stock-fijo:${sf.id}`;
     if (!(await db.guardarSiNoExiste(candado, { fecha: new Date().toISOString() }))) continue;
-    try { await db.cambiarPares(sf.pares); }
+    try {
+      await db.cambiarPares(sf.pares);
+      if (sf.reponer) await reponerEnAjustes(Object.keys(sf.pares).filter(k => sf.pares[k] > 0));
+    }
     catch (e) { await db.comando("DEL", candado).catch(() => {}); throw e; }
   }
 }
