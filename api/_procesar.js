@@ -10,6 +10,26 @@ const db = require("./_db.js");
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pesos = n => "$" + Number(n || 0).toLocaleString("es-AR");
 
+// Dirección de origen (la del local) de los últimos envíos creados en la cuenta de Zipnova
+async function origenDeEnviosAnteriores(auth) {
+  try {
+    const desde = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+    const r = await fetch(`https://api.zipnova.com.ar/v2/shipments?account_id=${encodeURIComponent(process.env.ZIPNOVA_ACCOUNT_ID)}&from=${desde}`, {
+      headers: { Authorization: `Basic ${auth}`, Accept: "application/json" }, signal: AbortSignal.timeout(10000)
+    });
+    const d = await r.json().catch(() => ({}));
+    const envio = (d.data || []).find(x => x.origin && x.origin.id);
+    return envio ? envio.origin.id : null;
+  } catch (e) { return null; }
+}
+
+// Texto para el editor cuando no se pudo crear el envío
+function textoErrorEnvio(err) {
+  return err && err.origen
+    ? "No se pudo crear el envío: Zipnova no reconoce la dirección de origen (el local). En Zipnova → Configuración → Direcciones fijate que el local esté cargado como origen predeterminado y tocá \"Volver a intentar\"."
+    : "No se pudo crear el envío automáticamente" + (err && err.message ? ` (${String(err.message).slice(0, 160)})` : "") + ". Tocá \"Volver a intentar\" o crealo desde el panel de Zipnova.";
+}
+
 async function crearEnvioZipnova(numero, m) {
   await require("./_catalogo.js").cargarExtra();   // productos nuevos del editor
   const e = m.entrega || {}, c = m.cliente || {};
@@ -28,7 +48,7 @@ async function crearEnvioZipnova(numero, m) {
   if (e.tipo === "sucursal") destino.point_id = Number(e.sucursal_id) || e.sucursal_id;
   const body = {
     account_id: Number(process.env.ZIPNOVA_ACCOUNT_ID),
-    origin_id: process.env.ZIPNOVA_ORIGIN_ID || "auto",
+    origin_id: process.env.ZIPNOVA_ORIGIN_ID || (await db.leer(M.pre + "zipnova-origen")) || "auto",
     external_id: numero.slice(0, 30),
     source: "nacireina-web",
     declared_value: Number(m.subtotal) || 0,
@@ -42,14 +62,31 @@ async function crearEnvioZipnova(numero, m) {
       ? { items, type_packaging: "dynamic" }
       : { items, type_packaging: "none" })
   };
-  const r = await fetch("https://api.zipnova.com.ar/v2/shipments", {
-    method: "POST",
-    headers: { Authorization: `Basic ${auth}`, Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000)
-  });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`Zipnova respondió ${r.status}: ${JSON.stringify(d).slice(0, 300)}`);
+  const crear = async () => {
+    const r = await fetch("https://api.zipnova.com.ar/v2/shipments", {
+      method: "POST",
+      headers: { Authorization: `Basic ${auth}`, Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000)
+    });
+    return { r, d: await r.json().catch(() => ({})) };
+  };
+  let { r, d } = await crear();
+  // 2026-12-21: Zipnova empezó a rechazar origin_id "auto" ("The selected origin id is invalid").
+  // Sin ZIPNOVA_ORIGIN_ID se usa el origen de los envíos que ya se crearon en la cuenta (y queda guardado).
+  if (!r.ok && /origin/i.test(JSON.stringify(d.errors || d)) && !process.env.ZIPNOVA_ORIGIN_ID) {
+    const origen = await origenDeEnviosAnteriores(auth);
+    if (origen && String(origen) !== String(body.origin_id)) {
+      body.origin_id = origen;
+      ({ r, d } = await crear());
+      if (r.ok && db.hayDB()) await db.guardar(M.pre + "zipnova-origen", origen);
+    }
+  }
+  if (!r.ok) {
+    const err = new Error(`Zipnova respondió ${r.status}: ${JSON.stringify(d).slice(0, 300)}`);
+    err.origen = /origin/i.test(JSON.stringify(d.errors || d));
+    throw err;
+  }
   return { id: d.id, seguimiento: d.tracking || d.carrier_tracking_id || null, codigoCorreo: d.carrier_tracking_id || null };
 }
 
@@ -121,7 +158,8 @@ async function procesarPagoAprobado(pago) {
       Object.assign(pedido, { estado: "envio-creado", envio });
     } catch (err) {
       console.error("No se pudo crear el envío en Zipnova", numero, err.message);
-      pedido.envioError = "No se pudo crear el envío automáticamente: crealo desde el panel de Zipnova.";
+      pedido.envioError = textoErrorEnvio(err);
+      pedido.datosEnvio = m;   // para "Volver a intentar" desde el editor
     }
   }
 
@@ -177,4 +215,4 @@ async function procesarPagoAprobado(pago) {
   return true;
 }
 
-module.exports = { procesarPagoAprobado, moverStock, crearEnvioZipnova, mandarEmail, textoEntrega, esc, pesos };
+module.exports = { procesarPagoAprobado, moverStock, crearEnvioZipnova, textoErrorEnvio, mandarEmail, textoEntrega, esc, pesos };
