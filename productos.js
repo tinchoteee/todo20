@@ -66,6 +66,8 @@
     // 2026-11-25: solo Correo Argentino (pedido del dueño: OCA tuvo demoras y Zipnova lo suspendió). Para volver a mostrar todos, dejar "".
     // Si Correo Argentino no cotiza para un destino, se muestran los demás para no perder la venta.
     transportista: "correo argentino",
+    // Ubicación "Nací Reina" (Av. de Mayo 1614) en Zipnova, cuenta 21935. "auto" dejó de andar el 2026-12-21.
+    origenZipnova: 381131,
     // Caja de cada par (peso en gramos, medidas en cm). El correo cobra según peso y tamaño.
     // Un producto puede usar otra caja con  caja: "bota-alta".
     cajas: {

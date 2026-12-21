@@ -48,7 +48,7 @@ async function crearEnvioZipnova(numero, m) {
   if (e.tipo === "sucursal") destino.point_id = Number(e.sucursal_id) || e.sucursal_id;
   const body = {
     account_id: Number(process.env.ZIPNOVA_ACCOUNT_ID),
-    origin_id: process.env.ZIPNOVA_ORIGIN_ID || (await db.leer(M.pre + "zipnova-origen")) || "auto",
+    origin_id: process.env.ZIPNOVA_ORIGIN_ID || CATALOGO.envio.origenZipnova || (await db.leer(M.pre + "zipnova-origen")) || "auto",
     external_id: numero.slice(0, 30),
     source: "nacireina-web",
     declared_value: Number(m.subtotal) || 0,
