@@ -103,6 +103,8 @@ const STOCK_FIJO = [
   { id: "2026-12-15-grecia-suela", pares: { "116|suela|35": 0, "116|suela|36": 1, "116|suela|37": 0, "116|suela|38": 1, "116|suela|39": 0, "116|suela|40": 0 } },
   { id: "2026-12-16-strass", pares: { "121|negro|35": 1, "121|negro|36": 0, "121|negro|37": 0, "121|negro|38": 1, "121|negro|39": 0, "121|negro|40": 0 } },
   { id: "2026-12-20-dos-hebillas", pares: { "131|chocolate|37": 0, "131|chocolate|38": 1, "131|chocolate|39": 0, "131|chocolate|40": 0, "131|suela|37": 1, "131|suela|38": 1, "131|suela|39": 1, "131|suela|40": 1 } },
+  // 2026-12-20 (regla del dueño): siempre todo el rango 35–40; los talles que no hay van en 0 (agotados) para poder reactivarlos desde el editor.
+  { id: "2026-12-20-completar-talles", pares: { "119|negro|35": 0, "123|negro|35": 0, "123|negro|37": 0, "123|negro|38": 0, "123|negro|39": 0, "123|negro|40": 0, "130|camel|35": 0, "130|camel|36": 0, "126|plata|35": 0, "126|plata|38": 0, "131|chocolate|35": 0, "131|chocolate|36": 0, "131|suela|35": 0, "131|suela|36": 0 } },
 ];
 async function aplicarStockFijo() {
   if (!db.hayDB()) return;
