@@ -1,6 +1,7 @@
 // Cotización de envíos. Lo usan /api/cotizar-envio (para mostrar precios) y /api/crear-pago
 // (para cobrar el envío correcto: el precio siempre se vuelve a calcular acá, nunca se toma del navegador).
 //
+// Con MiCorreo configurado (_micorreo.js, Correo Argentino directo) cotiza ahí; si falta o falla, sigue Zipnova.
 // Con Zipnova configurado, cotiza los correos activos en Zipnova (Correo Argentino, OCA) según código postal, peso y tamaño.
 // Variables de entorno en Vercel (se sacan del panel de Zipnova → Configuración → API):
 //   ZIPNOVA_API_TOKEN, ZIPNOVA_API_SECRET, ZIPNOVA_ACCOUNT_ID
@@ -11,6 +12,7 @@ const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const aplicarAjustes = require("../ajustes.js");
 const db = require("./_db.js");
+const micorreo = require("./_micorreo.js");
 
 const CLAVE_ERROR = M.pre + "zipnova-error";
 // Guarda (o borra) el último error de Zipnova para mostrarlo en el editor. Nunca corta la cotización.
@@ -131,11 +133,22 @@ async function cotizar({ cp, provincia, localidad, lineas, subtotal, soloZona = 
   if (!lineas.length) throw new Error("No hay productos para cotizar.");
 
   const conZipnova = !soloZona && process.env.ZIPNOVA_API_TOKEN && process.env.ZIPNOVA_API_SECRET && process.env.ZIPNOVA_ACCOUNT_ID;
-  let opciones = [], respaldo = !conZipnova;
-  if (conZipnova) {
+  let opciones = [];
+  if (!soloZona && micorreo.activo()) {
+    try {
+      opciones = await micorreo.cotizar({ cp: codigo, provincia, localidad, lineas });
+      await anotarError(opciones.length ? null : { estado: 200, detalle: `MiCorreo no dio opciones para CP ${codigo} (${provincia})` });
+    } catch (e) {
+      console.error("MiCorreo falló, se prueba con Zipnova", e.message);
+      await anotarError({ estado: e.estado || 0, detalle: "MiCorreo: " + (e.detalle || e.message) });
+    }
+  }
+  const conMiCorreo = opciones.length > 0;
+  let respaldo = !conMiCorreo && !conZipnova;
+  if (!conMiCorreo && conZipnova) {
     try {
       opciones = await cotizarZipnova({ cp: codigo, provincia, localidad, lineas, valor: subtotal });
-      await anotarError(opciones.length ? null : { estado: 200, detalle: `Sin opciones para CP ${codigo} (${provincia})` });
+      if (!micorreo.activo() || !opciones.length) await anotarError(opciones.length ? null : { estado: 200, detalle: `Sin opciones para CP ${codigo} (${provincia})` });
     } catch (e) {
       console.error("Zipnova falló, se usa el precio por zona", e.message);
       await anotarError(e.zipnova || { estado: 0, detalle: e.message });

@@ -15,7 +15,7 @@ const { login, permisoValido } = require("./_admin.js");
 const { leerAjustes, olvidarCache, cargarExtra, usarExtra } = require("./_catalogo.js");
 const aplicarAjustes = require("../ajustes.js");
 
-const { moverStock, crearEnvioZipnova, textoErrorEnvio } = require("./_procesar.js");
+const { moverStock, crearEnvio, sePuedeCrearEnvio, textoErrorEnvio } = require("./_procesar.js");
 
 const ESTADOS = ["esperando-transferencia", "pagado", "envio-creado", "despachado", "listo-para-retirar", "entregado", "cancelado"];
 
@@ -174,6 +174,8 @@ module.exports = async function handler(req, res) {
           tarjetaEnPagina: Boolean(process.env.MP_ACCESS_TOKEN && process.env.MP_PUBLIC_KEY),
           zipnova: Boolean(process.env.ZIPNOVA_API_TOKEN && process.env.ZIPNOVA_API_SECRET && process.env.ZIPNOVA_ACCOUNT_ID),
           envioAutomatico: process.env.ZIPNOVA_CREAR_ENVIOS !== "no",
+          micorreo: require("./_micorreo.js").activo(),
+          micorreoCrea: require("./_micorreo.js").creaEnvios(),
           zipnovaError: await db.leer(M.pre + "zipnova-error"),
           whatsapp: {
             ycloud: Boolean(process.env.YCLOUD_API_KEY && process.env.YCLOUD_WEBHOOK_SECRET),
@@ -219,16 +221,16 @@ module.exports = async function handler(req, res) {
       if (!pedido) return res.status(404).json({ error: "No encontré ese pedido." });
       if (pedido.envio) return res.status(200).json({ ok: true, pedido, aviso: "Ese pedido ya tiene el envío creado." });
       const d = pedido.datos || pedido.datosEnvio;
-      if (!d || !d.entrega || !d.entrega.zipnova) return res.status(400).json({ error: "A este pedido le faltan los datos del envío: crealo desde el panel de Zipnova." });
+      if (!d || !d.entrega || !(d.entrega.zipnova || d.entrega.micorreo)) return res.status(400).json({ error: "A este pedido le faltan los datos del envío: crealo a mano en el correo." });
       let cambios;
       try {
-        cambios = { envio: await crearEnvioZipnova(numero, d), estado: "envio-creado", envioError: undefined };
+        cambios = { envio: await crearEnvio(numero, d), estado: "envio-creado", envioError: undefined };
       } catch (err) {
-        console.error("No se pudo crear el envío en Zipnova", numero, err.message);
+        console.error("No se pudo crear el envío", numero, err.message);
         cambios = { envioError: textoErrorEnvio(err) };
       }
       await db.actualizarPedido(numero, cambios);
-      return res.status(200).json({ ok: true, pedido: { ...pedido, ...cambios }, aviso: cambios.envio ? "Envío creado en Zipnova." : cambios.envioError });
+      return res.status(200).json({ ok: true, pedido: { ...pedido, ...cambios }, aviso: cambios.envio ? `Envío creado en ${cambios.envio.sistema || "Zipnova"}.` : cambios.envioError });
     }
     if (body.accion === "estado") {
       if (!ESTADOS.includes(body.estado)) return res.status(400).json({ error: "Estado desconocido." });
@@ -249,21 +251,20 @@ module.exports = async function handler(req, res) {
           await moverStock(pedido.datos && pedido.datos.productos, numero);
           cambios.stockReservado = true;
         }
-        // Pagado: se crea el envío en Zipnova, igual que con Mercado Pago
-        const conZipnova = process.env.ZIPNOVA_API_TOKEN && process.env.ZIPNOVA_API_SECRET && process.env.ZIPNOVA_ACCOUNT_ID;
+        // Pagado: se crea el envío (Zipnova o MiCorreo, según con cuál se cotizó), igual que con Mercado Pago
         const d = pedido.datos || {};
         // Y se le pide la opinión unos días después (una sola vez por pedido)
         if (body.estado === "pagado" && !pedido.opinionPedida && d.cliente && d.cliente.email) {
           await require("./_opiniones.js").pedirOpinion({ numero, email: d.cliente.email, nombre: d.cliente.nombre, productos: d.productos, retiro: d.entrega && d.entrega.tipo === "local" });
           cambios.opinionPedida = true;
         }
-        if (body.estado === "pagado" && !pedido.envio && d.entrega && d.entrega.tipo !== "local" && d.entrega.zipnova && conZipnova && process.env.ZIPNOVA_CREAR_ENVIOS !== "no") {
+        if (body.estado === "pagado" && !pedido.envio && sePuedeCrearEnvio(d.entrega)) {
           try {
-            cambios.envio = await crearEnvioZipnova(numero, d);
+            cambios.envio = await crearEnvio(numero, d);
             cambios.estado = "envio-creado"; cambios.envioError = undefined;
-            aviso = "Envío creado en Zipnova.";
+            aviso = `Envío creado en ${cambios.envio.sistema || "Zipnova"}.`;
           } catch (err) {
-            console.error("No se pudo crear el envío en Zipnova", numero, err.message);
+            console.error("No se pudo crear el envío", numero, err.message);
             cambios.envioError = textoErrorEnvio(err);
             aviso = cambios.envioError;
           }

@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
   const registro = {
     numero: pedido.numero, fecha: new Date().toISOString(), total: pedido.total, metodo: "transferencia",
     cliente: pedido.cliente, detalle, estado: "esperando-transferencia",
-    entrega: { ...pedido.entrega, zipnova: undefined },
+    entrega: { ...pedido.entrega, zipnova: undefined, micorreo: undefined },
     datos: { productos: m.productos, entrega: pedido.entrega, cliente: pedido.cliente, subtotal: m.subtotal, nav: m.nav },   // para crear el envío al confirmar
     stockReservado: true
   };

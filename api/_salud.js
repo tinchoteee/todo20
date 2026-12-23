@@ -47,7 +47,7 @@ module.exports = async function salud(req, res) {
       const lista = (await productosActuales()).filter(p => !p.oculto);
       const p = lista.find(tienePrecio) || lista[0];
       const r = await cotizar({ cp: "1704", provincia: "Buenos Aires", localidad: "Ramos Mejía", lineas: [{ producto: p, cant: 1, precio: 1 }], subtotal: 1 });
-      if (r.respaldo) throw new Error("Zipnova no cotiza: la tienda está usando el precio de respaldo");
+      if (r.respaldo) throw new Error("el correo no cotiza: la tienda está usando el precio de respaldo");
       const suc = r.opciones.find(o => o.tipo === "sucursal");
       const dom = r.opciones.find(o => o.tipo === "domicilio");
       if (!suc) throw new Error("no aparece el envío a sucursal");

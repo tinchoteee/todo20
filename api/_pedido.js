@@ -41,6 +41,7 @@ async function armarPedido(body, base, { transferencia = false, nav = null } = {
     Object.assign(entrega, { sucursal: `${s.nombre} (${s.direccion})`, sucursal_id: s.id, localidad: texto(e.localidad, 80), provincia: cot.provincia, cp: cot.cp });
   }
   if (opcion.zipnova) entrega.zipnova = opcion.zipnova;
+  if (opcion.micorreo) entrega.micorreo = opcion.micorreo;
 
   // Descuento por monto (10% desde $220.000) o por pares (descuento.pack): se aplica a cada producto, no al envío
   const pctTransf = transferencia ? Number((CATALOGO.transferencia || {}).porcentaje) || 0 : 0;

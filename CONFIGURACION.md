@@ -48,6 +48,17 @@ Eso crea solo las variables `KV_REST_API_URL` y `KV_REST_API_TOKEN`. No hay que 
    - Número de cuenta → `ZIPNOVA_ACCOUNT_ID`
    - (opcional) id de la dirección de origen → `ZIPNOVA_ORIGIN_ID`
 
+### Paso 4 bis · MiCorreo (Correo Argentino directo, sale cerca de la mitad)
+
+1. En MiCorreo, pedí el acceso a la **API** con el formulario de contacto: https://www.correoargentino.com.ar/MiCorreo/public/contact. Te mandan un usuario y una clave **distintos** de los que usás para entrar.
+2. Cargalos en Vercel (nunca en el chat):
+   - Usuario de la API → `MICORREO_USUARIO`
+   - Clave de la API → `MICORREO_CLAVE`
+   - Número de cliente → `MICORREO_CLIENTE`
+3. Hacé un Redeploy del último deploy de `main` para que tome las claves.
+
+Con esas tres cargadas, la tienda cotiza con MiCorreo (a domicilio y a sucursal). Si MiCorreo no responde, usa Zipnova, y si tampoco, el precio fijo por zona. Al entrar el pago, el envío queda **cargado en MiCorreo**: vos entrás, lo pagás, imprimís la etiqueta y lo llevás a la sucursal. MiCorreo no le pasa a la tienda el número de seguimiento: copialo desde su página. Los pedidos cotizados con Zipnova se siguen creando en Zipnova, así que no borres esas claves hasta cerrar los pedidos viejos.
+
 Mientras no esté Zipnova, la tienda cobra el envío con precios fijos por zona (se cambian en `productos.js`).
 
 ## Paso 5 · Emails de aviso (Resend)
@@ -118,6 +129,8 @@ Proyecto → **Settings → Environment Variables**. Después de agregarlas: **D
 | `ADMIN_CLAVE` | Entrar al editor | Sí |
 | `ZIPNOVA_API_TOKEN`, `ZIPNOVA_API_SECRET`, `ZIPNOVA_ACCOUNT_ID` | Cotizar y crear envíos por correo | Sí, para envíos automáticos |
 | `ZIPNOVA_ORIGIN_ID` | Dirección de origen en Zipnova | No |
+| `MICORREO_USUARIO`, `MICORREO_CLAVE`, `MICORREO_CLIENTE` | Cotizar y cargar envíos en MiCorreo (Correo Argentino directo) | No (sin ellas se usa Zipnova) |
+| `MICORREO_CREAR_ENVIOS` | Poné `no` si preferís cargar los envíos a mano | No |
 | `ZIPNOVA_CREAR_ENVIOS` | Poné `no` si preferís crear los envíos a mano | No |
 | `RESEND_API_KEY`, `AVISOS_EMAIL` | Email con cada venta | Recomendado |
 | `META_PIXEL_ID` | Píxel de Meta: medir visitas y ventas que vienen de Instagram | No |

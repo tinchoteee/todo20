@@ -6,6 +6,7 @@
 const M = require("./_marca.js");
 const CATALOGO = require("../productos.js");
 const db = require("./_db.js");
+const micorreo = require("./_micorreo.js");
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pesos = n => "$" + Number(n || 0).toLocaleString("es-AR");
@@ -25,6 +26,7 @@ async function origenDeEnviosAnteriores(auth) {
 
 // Texto para el editor cuando no se pudo crear el envío
 function textoErrorEnvio(err) {
+  if (err && err.micorreo) return `No se pudo cargar el envío en MiCorreo (${String(err.detalle || err.message).slice(0, 160)}). Tocá "Volver a intentar" o cargalo a mano en MiCorreo.`;
   return err && err.origen
     ? "No se pudo crear el envío: Zipnova no reconoce la dirección de origen (el local). En Zipnova → Configuración → Direcciones fijate que el local esté cargado como origen predeterminado y tocá \"Volver a intentar\"."
     : "No se pudo crear el envío automáticamente" + (err && err.message ? ` (${String(err.message).slice(0, 160)})` : "") + ". Tocá \"Volver a intentar\" o crealo desde el panel de Zipnova.";
@@ -90,6 +92,14 @@ async function crearEnvioZipnova(numero, m) {
   return { id: d.id, seguimiento: d.tracking || d.carrier_tracking_id || null, codigoCorreo: d.carrier_tracking_id || null };
 }
 
+// Cada pedido se crea en el sistema con el que se cotizó: los viejos (y los de transferencia que estaban esperando) siguen en Zipnova
+function sePuedeCrearEnvio(e) {
+  if (!e || e.tipo === "local") return false;
+  if (e.micorreo) return micorreo.creaEnvios();
+  return Boolean(e.zipnova && process.env.ZIPNOVA_API_TOKEN && process.env.ZIPNOVA_API_SECRET && process.env.ZIPNOVA_ACCOUNT_ID && process.env.ZIPNOVA_CREAR_ENVIOS !== "no");
+}
+const crearEnvio = (numero, m) => m.entrega && m.entrega.micorreo ? micorreo.crearEnvio(numero, m) : crearEnvioZipnova(numero, m);
+
 async function mandarEmail({ para, asunto, html, clave }) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -143,7 +153,7 @@ async function procesarPagoAprobado(pago) {
   const pedido = {
     numero, pagoId: pago.id, fecha: new Date().toISOString(), total: pago.transaction_amount,
     cliente, detalle, estado: "pagado",
-    entrega: { ...entrega, zipnova: undefined }
+    entrega: { ...entrega, zipnova: undefined, micorreo: undefined }
   };
   console.log("Pago aprobado", numero, pago.id, pago.transaction_amount);
 
@@ -151,13 +161,12 @@ async function procesarPagoAprobado(pago) {
   const stock = await moverStock(m.productos, numero);
 
   // Envío automático (solo con base de datos, para no crear nunca dos envíos del mismo pedido)
-  const conZipnova = process.env.ZIPNOVA_API_TOKEN && process.env.ZIPNOVA_API_SECRET && process.env.ZIPNOVA_ACCOUNT_ID;
-  if (entrega.tipo !== "local" && entrega.zipnova && conZipnova && db.hayDB() && process.env.ZIPNOVA_CREAR_ENVIOS !== "no") {
+  if (sePuedeCrearEnvio(entrega) && db.hayDB()) {
     try {
-      const envio = await crearEnvioZipnova(numero, m);
+      const envio = await crearEnvio(numero, m);
       Object.assign(pedido, { estado: "envio-creado", envio });
     } catch (err) {
-      console.error("No se pudo crear el envío en Zipnova", numero, err.message);
+      console.error("No se pudo crear el envío", numero, err.message);
       pedido.envioError = textoErrorEnvio(err);
       pedido.datosEnvio = m;   // para "Volver a intentar" desde el editor
     }
@@ -180,8 +189,9 @@ async function procesarPagoAprobado(pago) {
     const lista = `<ul>${detalle.map(d => `<li>${esc(d)}</li>`).join("")}</ul>`;
     let aviso = "";
     if (entrega.tipo === "local") aviso = "<p>👉 Prepará el pedido: lo retira en el local.</p>";
+    else if (pedido.envio && pedido.envio.sistema === "MiCorreo") aviso = `<p>✅ <b>Envío cargado en MiCorreo</b>. Entrá a MiCorreo, pagalo, imprimí la etiqueta, pegala en la caja y llevala a la sucursal del correo.</p>`;
     else if (pedido.envio) aviso = `<p>✅ <b>Envío creado en Zipnova</b>${pedido.envio.seguimiento ? " (seguimiento: " + esc(pedido.envio.seguimiento) + ")" : ""}. Imprimí la etiqueta desde el panel de Zipnova, pegala en la caja y entregala cuando pase el correo (o llevala a una sucursal).</p>`;
-    else aviso = `<p>⚠️ ${esc(pedido.envioError || "Creá el envío desde el panel de Zipnova con estos datos.")}</p>`;
+    else aviso = `<p>⚠️ ${esc(pedido.envioError || `Creá el envío desde ${entrega.micorreo ? "MiCorreo" : "el panel de Zipnova"} con estos datos.`)}</p>`;
 
     if (process.env.AVISOS_EMAIL) {
       await mandarEmail({
@@ -215,4 +225,4 @@ async function procesarPagoAprobado(pago) {
   return true;
 }
 
-module.exports = { procesarPagoAprobado, moverStock, crearEnvioZipnova, textoErrorEnvio, mandarEmail, textoEntrega, esc, pesos };
+module.exports = { procesarPagoAprobado, moverStock, crearEnvio, sePuedeCrearEnvio, textoErrorEnvio, mandarEmail, textoEntrega, esc, pesos };
