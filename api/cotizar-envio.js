@@ -11,8 +11,8 @@ module.exports = async function handler(req, res) {
     const lineas = lineasDelPedido(body.items, await productosActuales(), { exigirPrecio: false, exigirTalle: false });
     const subtotal = lineas.reduce((a, l) => a + l.precio * l.cant, 0);
     const r = await cotizar({ cp: body.cp, provincia: body.provincia, localidad: String(body.localidad || "").slice(0, 80), lineas, subtotal });
-    // No se mandan al navegador los datos internos de Zipnova
-    r.opciones = r.opciones.map(({ zipnova, ...o }) => o);
+    // No se mandan al navegador los datos internos de Zipnova ni de MiCorreo
+    r.opciones = r.opciones.map(({ zipnova, micorreo, ...o }) => o);
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json(r);
   } catch (e) {

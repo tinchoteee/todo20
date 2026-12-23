@@ -616,11 +616,11 @@ function pintarResumenEnvios() {
     const gratis = lista.filter(p => !(Number(p.entrega.precio) > 0)).length;
     return { nombre: d.toLocaleDateString("es-AR", { month: "long", year: "numeric" }), n: lista.length, cobrado, costo, gratis };
   });
-  $("#resumenEnvios").innerHTML = `<div class="resumen-envios"><h3>🚚 Plata de envíos (para cargar en Zipnova)</h3>
+  $("#resumenEnvios").innerHTML = `<div class="resumen-envios"><h3>🚚 Plata de envíos (para pagar los envíos)</h3>
     <div class="meses">${meses.map((m, i) => `<div class="mes"><span>${i ? "Mes pasado" : "Este mes"} · ${esc(m.nombre.charAt(0).toUpperCase() + m.nombre.slice(1))}</span>
       ${m.n ? `<span>Cobraste a clientes: <b class="grande">${pesos(m.cobrado)}</b></span>
-      <span>Costo aproximado en Zipnova: <b>${pesos(m.costo)}</b> (${m.n} ${m.n === 1 ? "envío" : "envíos"}${m.gratis ? `, ${m.gratis} con envío gratis que pagás vos` : ""})</span>` : `<span>Sin envíos por correo.</span>`}</div>`).join("")}</div>
-    <p class="ayuda">Lo cobrado por envío entra a Mercado Pago junto con la venta. Cargá en Zipnova el costo aproximado de una vez. Los pedidos cancelados o esperando transferencia no cuentan.</p></div>`;
+      <span>Costo aproximado del correo: <b>${pesos(m.costo)}</b> (${m.n} ${m.n === 1 ? "envío" : "envíos"}${m.gratis ? `, ${m.gratis} con envío gratis que pagás vos` : ""})</span>` : `<span>Sin envíos por correo.</span>`}</div>`).join("")}</div>
+    <p class="ayuda">Lo cobrado por envío entra a Mercado Pago junto con la venta. Con eso pagás los envíos en MiCorreo o cargás saldo en Zipnova. Los pedidos cancelados o esperando transferencia no cuentan.</p></div>`;
 }
 
 function pintarPedidos() {
@@ -640,7 +640,7 @@ function pintarPedidos() {
       <ul>${(p.detalle || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
       ${p.metodo === "transferencia" ? `<div>💸 <b>Pago por transferencia</b>${p.estado === "esperando-transferencia" ? " · cuando veas la plata en tu cuenta, pasalo a <b>Pagado</b> (se crea el envío). Si no paga, pasalo a <b>Cancelado</b> y los pares vuelven al stock." : ""}</div>` : ""}
       <div><b>Entrega:</b> ${entrega}</div>
-      ${p.envio ? `<div>✅ Envío creado en Zipnova${p.envio.seguimiento ? ` · seguimiento <b>${esc(p.envio.seguimiento)}</b>` : ""}. Imprimí la etiqueta desde el panel de Zipnova.</div>` : ""}
+      ${p.envio ? `<div>✅ Envío creado en ${esc(p.envio.sistema || "Zipnova")}${p.envio.seguimiento ? ` · seguimiento <b>${esc(p.envio.seguimiento)}</b>` : ""}. ${p.envio.sistema === "MiCorreo" ? "Entrá a MiCorreo, pagalo e imprimí la etiqueta." : "Imprimí la etiqueta desde el panel de Zipnova."}</div>` : ""}
       ${p.envioError && !p.envio ? `<div class="aviso-error">⚠️ ${esc(p.envioError)}</div><button type="button" class="btn" data-reintentar="${esc(p.numero)}">🔁 Volver a intentar crear el envío</button>` : ""}
       <div class="acc">
         <select class="in" data-estado="${esc(p.numero)}" aria-label="Estado del pedido">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === p.estado ? " selected" : ""}>${v}</option>`).join("")}</select>
@@ -656,7 +656,7 @@ $("#listaPedidos").addEventListener("click", async e => {
     const d = await api("POST", { accion: "reintentar-envio", numero: b.dataset.reintentar });
     const i = pedidos.findIndex(x => x.numero === b.dataset.reintentar);
     if (i >= 0 && d.pedido) pedidos[i] = d.pedido;
-    pintarPedidos(); avisar(d.pedido && d.pedido.envio ? "✓ Envío creado en Zipnova" : (d.aviso || "No se pudo"));
+    pintarPedidos(); avisar(d.pedido && d.pedido.envio ? "✓ Envío creado" : (d.aviso || "No se pudo"));
   } catch (err) { alert(err.message); pintarPedidos(); }
 });
 $("#listaPedidos").addEventListener("change", async e => {
@@ -696,6 +696,7 @@ function pintarEstado(cfg) {
     [cfg.mercadoPago, "Mercado Pago", "Cobros online con tarjeta, débito y dinero en cuenta.", "Falta MP_ACCESS_TOKEN en Vercel: sin esto no se puede cobrar."],
     [cfg.tarjetaEnPagina, "Pago con tarjeta en la página", "El cliente carga su tarjeta sin salir de la tienda (formulario seguro de Mercado Pago).", "Falta MP_PUBLIC_KEY en Vercel: por ahora el cliente paga en la página de Mercado Pago."],
     [cfg.baseDeDatos, "Base de datos (Upstash)", "Guarda el stock, los precios y los pedidos.", "Falta conectar Upstash en Vercel: sin esto no se guardan los cambios de este editor ni los pedidos."],
+    ...(cfg.micorreo ? [[!cfg.zipnovaError && cfg.micorreoCrea, "MiCorreo · Correo Argentino directo", "Cotiza el envío y carga cada venta pagada en tu cuenta de MiCorreo.", cfg.zipnovaError ? `El correo no está cotizando bien. Último error (${new Date(cfg.zipnovaError.fecha).toLocaleString("es-AR")}): ${esc(String(cfg.zipnovaError.detalle || "").slice(0, 300))}` : "Cotiza, pero los envíos los cargás a mano en MiCorreo."]] : []),
     [cfg.zipnova && !cfg.zipnovaError, "Zipnova · envíos por correo", "Cotiza el envío según el código postal.", cfg.zipnova && cfg.zipnovaError
       ? `Zipnova no está cotizando: mientras tanto el envío se cobra con los precios fijos por zona y el envío lo creás a mano en Zipnova. Último error (${new Date(cfg.zipnovaError.fecha).toLocaleString("es-AR")}): código ${esc(String(cfg.zipnovaError.estado))} · ${esc(String(cfg.zipnovaError.detalle || "").slice(0, 300))}`
       : "Falta configurar Zipnova: mientras tanto el envío se cobra con los precios fijos por zona."],
