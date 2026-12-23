@@ -19,11 +19,16 @@ const PROVINCIAS = ["CABA", "Buenos Aires", "Catamarca", "Chaco", "Chubut", "Có
   "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis",
   "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
 const CELU = matchMedia("(max-width: 760px)");   // vista de celular
+// El orden de las secciones (menú, filas del celular y catálogo) sale de productos.js → ordenSecciones
+const ORDEN_SECCIONES = CATALOGO.ordenSecciones || [];
+const puestoSeccion = id => { const i = ORDEN_SECCIONES.indexOf(id); return i < 0 ? 99 : i; };
 const CATS = [
-  { id: "todo", nombre: "Todo" }, { id: "botas", nombre: "Botas" }, { id: "borcegos", nombre: "Borcegos" },
-  { id: "chavitos", nombre: "Chavitos" },
-  { id: "zapatos", nombre: "Zapatos" }, { id: "zapatillas", nombre: "Zapatillas" },
-  { id: "sandalias", nombre: "Sandalias" }, { id: "suecos", nombre: "Suecos" }
+  { id: "todo", nombre: "Todo" },
+  ...[
+    { id: "botas", nombre: "Botas" }, { id: "borcegos", nombre: "Borcegos" }, { id: "chavitos", nombre: "Chavitos" },
+    { id: "zapatos", nombre: "Zapatos" }, { id: "zapatillas", nombre: "Zapatillas" },
+    { id: "sandalias", nombre: "Sandalias" }, { id: "suecos", nombre: "Suecos" }
+  ].sort((a, b) => puestoSeccion(a.id) - puestoSeccion(b.id))
 ].filter(c => c.id === "todo" || PRODUCTOS.some(p => p.cat === c.id));
 
 // ---------- Utilidades ----------
@@ -1609,16 +1614,16 @@ $("#opLista").addEventListener("click", e => { const f = e.target.closest(".op-f
 
 // ---------- Portada de Nací Reina (2026-12-09, pedido del dueño) ----------
 // Reemplaza a la corona 3D y al carrusel de fotos ("es medio invasivo"): título grande, vidriera con los
-// 3 modelos más nuevos (fotos reales, precio en etiqueta colgada) y una banda quieta con los beneficios.
+// 3 modelos más nuevos de la sección de temporada (fotos reales, precio en etiqueta colgada) y una banda quieta con los beneficios.
 // Solo en Nací Reina (MARCA.portadaNR); Todo20 sigue con su portada.
 function pintarPortadaNR() {
   const sec = document.getElementById("nrPortada");
   if (!sec || !MARCA.portadaNR) return;
   const fotoDe = p => { const c = (p.colores || []).find(c => c.foto && !c.agotado); return c ? c.foto : p.foto; };
-  const elegidos = [], cats = new Set();
-  const candidatos = PRODUCTOS.filter(p => !p.agotado && p.id !== 31 && fotoDe(p) && rangoDe(p)).sort((a, b) => b.id - a.id);
-  for (const p of candidatos) { if (elegidos.length < 3 && !cats.has(p.cat)) { elegidos.push(p); cats.add(p.cat); } }
-  for (const p of candidatos) { if (elegidos.length < 3 && !elegidos.includes(p)) elegidos.push(p); }
+  // Los 3 más nuevos con stock de la primera sección de la temporada (productos.js → ordenSecciones);
+  // si no llegan a 3, se completa con los más nuevos de las demás
+  const elegidos = PRODUCTOS.filter(p => !p.agotado && p.id !== 31 && fotoDe(p) && rangoDe(p))
+    .sort((a, b) => (b.cat === ORDEN_SECCIONES[0]) - (a.cat === ORDEN_SECCIONES[0]) || b.id - a.id).slice(0, 3);
   const vid = document.getElementById("nrVidriera");
   vid.querySelectorAll(".nr-par").forEach(n => n.remove());
   vid.insertAdjacentHTML("beforeend", elegidos.map((p, i) => `<a class="nr-par nr-par-${i + 1}" href="${linkProd(p)}" data-ruta="p/${p.id}">

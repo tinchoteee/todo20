@@ -16,6 +16,10 @@
   // /club/local quedan intactos. Para volver a prenderlo: poner false (o borrar esta línea) y subir a main.
   clubPausado: true,
 
+  // Orden de las secciones en la tienda (2026-12-23, pedido del dueño: en verano, las sandalias primero). La primera
+  // también es la que se ve en la portada (sus 3 modelos más nuevos). Para el invierno: pasar botas y borcegos adelante.
+  ordenSecciones: ["sandalias", "suecos", "zapatillas", "zapatos", "chavitos", "borcegos", "botas"],
+
   local: { direccion: "Av. de Mayo 1614, Ramos Mejía", cp: "1704" },
   // Páginas para Google (2026-12-18, el dueño: "quiero aparecer primero cuando buscan sandalias, texanas blancas…"):
   // cada sección tiene su dirección propia (nacireinacalzados.com/sandalias) que el servidor arma con título, texto y
