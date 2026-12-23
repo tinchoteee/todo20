@@ -60,7 +60,9 @@
   // El código NO se escribe acá (este archivo es público): va su huella, sha256("nacireina:" + CÓDIGO en mayúsculas).
   // hasta: vence en esa fecha y hora (hora argentina). Se escriben en el checkout o vienen en el link ?cupon=CÓDIGO.
   cupones: [
-    { huella: "244981f94321c59538dd95b4ff83de8ddde9cc3eba418c256b19e72329a5c0c7", porcentaje: 5, hasta: "2026-11-18T18:00:00-03:00" }
+    { huella: "244981f94321c59538dd95b4ff83de8ddde9cc3eba418c256b19e72329a5c0c7", porcentaje: 5, hasta: "2026-11-18T18:00:00-03:00" },
+    // Premio por dejar una reseña (2026-12-23): el dueño lo manda a mano cuando le pasan la captura. Se puede usar más de una vez.
+    { huella: "ec877d4337dbf7d548d4adb5feb2c0d58da6231dec1e3c038cc83b0b2bf717fc", porcentaje: 5, hasta: "2027-01-31T23:59:59-03:00" }
   ],
 
   envio: {
