@@ -165,8 +165,11 @@ module.exports = async function handler(req, res) {
     await cargarExtra();   // así se conocen los productos nuevos cargados desde el editor
 
     if (req.method === "GET") {
+      // Avisos de la pestaña Configuración: si fallan, el editor abre igual
+      const [zipnovaError, evento, reenvio, error, meta] = await db.leerVarias(
+        ["zipnova-error", "wa:estado:evento", "wa:estado:reenvio", "wa:estado:error", "meta:estado"].map(k => M.pre + k)).catch(() => []);
       return res.status(200).json({
-        ajustes: await leerAjustes(),
+        ajustes: await leerAjustes({ estricto: true }),
         pedidos: await db.listarPedidos(),
         config: {
           baseDeDatos: db.hayDB(),
@@ -174,15 +177,15 @@ module.exports = async function handler(req, res) {
           tarjetaEnPagina: Boolean(process.env.MP_ACCESS_TOKEN && process.env.MP_PUBLIC_KEY),
           zipnova: Boolean(process.env.ZIPNOVA_API_TOKEN && process.env.ZIPNOVA_API_SECRET && process.env.ZIPNOVA_ACCOUNT_ID),
           envioAutomatico: process.env.ZIPNOVA_CREAR_ENVIOS !== "no",
-          zipnovaError: await db.leer(M.pre + "zipnova-error"),
+          zipnovaError: zipnovaError || null,
           whatsapp: {
             ycloud: Boolean(process.env.YCLOUD_API_KEY && process.env.YCLOUD_WEBHOOK_SECRET),
             numero: Boolean(String(process.env.WHATSAPP_AVISOS_NUMERO || "").replace(/\D/g, "")),
-            evento: await db.leer(M.pre + "wa:estado:evento"),
-            reenvio: await db.leer(M.pre + "wa:estado:reenvio"),
-            error: await db.leer(M.pre + "wa:estado:error")
+            evento: evento || null,
+            reenvio: reenvio || null,
+            error: error || null
           },   // último error al cotizar (null = anda bien)
-          meta: { pixel: Boolean(require("./_meta.js").pixelId()), capi: require("./_meta.js").activo(), prueba: Boolean(process.env.META_TEST_EVENT_CODE), estado: await db.leer(M.pre + "meta:estado") },
+          meta: { pixel: Boolean(require("./_meta.js").pixelId()), capi: require("./_meta.js").activo(), prueba: Boolean(process.env.META_TEST_EVENT_CODE), estado: meta || null },
           emails: Boolean(process.env.RESEND_API_KEY && process.env.AVISOS_EMAIL),
           transferencia: Boolean(process.env.TRANSFERENCIA_ALIAS || process.env.TRANSFERENCIA_CBU)
         }
@@ -206,11 +209,11 @@ module.exports = async function handler(req, res) {
     if (body.accion === "foto") return res.status(200).json({ foto: await guardarFoto(body.imagen) });
     if (body.accion === "nuevo-producto") {
       const producto = await nuevoProducto(body);
-      return res.status(200).json({ ok: true, producto, ajustes: await leerAjustes() });
+      return res.status(200).json({ ok: true, producto, ajustes: await leerAjustes({ estricto: true }) });
     }
     if (body.accion === "nuevo-color") {
       const color = await nuevoColor(body);
-      return res.status(200).json({ ok: true, color, ajustes: await leerAjustes() });
+      return res.status(200).json({ ok: true, color, ajustes: await leerAjustes({ estricto: true }) });
     }
     // "Volver a intentar" crear el envío en Zipnova de un pedido pagado al que le falló
     if (body.accion === "reintentar-envio") {
@@ -284,6 +287,8 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "Acción desconocida." });
   } catch (e) {
     if (!e.status) console.error("Error en el editor", e);
-    return res.status(e.status || 500).json({ error: e.status ? e.message : "Algo salió mal. Probá de nuevo." });
+    return res.status(e.status || 500).json({ error: e.status ? e.message : e.cupo
+      ? "La base de datos llegó al límite gratis de este mes. Se destraba sola el día 1, o en el momento si cargás una tarjeta en Upstash."
+      : "Algo salió mal. Probá de nuevo." });
   }
 };

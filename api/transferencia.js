@@ -23,8 +23,14 @@ module.exports = async function handler(req, res) {
 
   // Máximo 5 pedidos por transferencia por hora desde la misma conexión (para que nadie reserve todo el stock)
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "sin-ip";
-  const n = await db.comando("INCR", M.pre + "transf:" + ip);
-  if (n === 1) await db.comando("EXPIRE", M.pre + "transf:" + ip, 3600);
+  let n;
+  try {
+    n = await db.comando("INCR", M.pre + "transf:" + ip);
+    if (n === 1) await db.comando("EXPIRE", M.pre + "transf:" + ip, 3600);
+  } catch (err) {
+    console.error("Transferencia: la base de datos no responde", err.message);
+    return res.status(503).json({ error: "Ahora no podemos registrar pedidos por transferencia. Pagá con Mercado Pago o escribinos por WhatsApp." });
+  }
   if (n > 5) return res.status(429).json({ error: "Hiciste varios pedidos seguidos. Escribinos por WhatsApp y te ayudamos." });
 
   let pedido;
