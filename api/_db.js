@@ -13,7 +13,18 @@ const TOKEN_DB = () => variable("KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN",
 
 const hayDB = () => Boolean(URL_DB() && TOKEN_DB());
 
+// Upstash gratis: 500.000 comandos por mes. Si se llega al límite, rechaza los comandos hasta el día 1.
+const esCupo = texto => /max requests limit/i.test(String(texto || ""));
+const LECTURAS = ["GET", "MGET", "HGET", "HGETALL", "LRANGE"];
 async function comando(...args) {
+  // Con el límite alcanzado, Upstash igual deja pasar algunas lecturas: se prueba hasta 3 veces
+  const intentos = LECTURAS.includes(args[0]) ? 3 : 1;
+  for (let i = 1; ; i++) {
+    try { return await mandar(args); }
+    catch (e) { if (!e.cupo || i >= intentos) throw e; }
+  }
+}
+async function mandar(args) {
   const r = await fetch(URL_DB(), {
     method: "POST",
     headers: { Authorization: `Bearer ${TOKEN_DB()}`, "Content-Type": "application/json" },
@@ -21,7 +32,7 @@ async function comando(...args) {
     signal: AbortSignal.timeout(8000)
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.error) throw new Error("Base de datos: " + (d.error || r.status));
+  if (!r.ok || d.error) throw Object.assign(new Error("Base de datos: " + (d.error || r.status)), { cupo: esCupo(d.error) });
   return d.result;
 }
 
@@ -30,6 +41,12 @@ async function leer(clave, def = null) {
   const v = await comando("GET", clave);
   if (v == null) return def;
   try { return JSON.parse(v); } catch (e) { return def; }
+}
+// Varias claves en un solo comando (cuenta como uno en el límite de Upstash). null = no existe.
+async function leerVarias(claves) {
+  if (!hayDB()) return claves.map(() => null);
+  const lista = await comando("MGET", ...claves) || [];
+  return claves.map((_, i) => { try { return lista[i] == null ? null : JSON.parse(lista[i]); } catch (e) { return null; } });
 }
 const guardar = (clave, valor) => comando("SET", clave, JSON.stringify(valor));
 // Guarda solo si la clave no existe. Devuelve true si la guardó (sirve para no hacer algo dos veces).
@@ -92,4 +109,4 @@ async function buscarPedido(numero) {
   return (await listarPedidos()).find(p => p.numero === numero) || null;
 }
 
-module.exports = { hayDB, leerPares, cambiarPares, descontarPares, devolverPares, buscarPedido, comando, leer, guardar, guardarSiNoExiste, agregarPedido, listarPedidos, actualizarPedido };
+module.exports = { hayDB, leerPares, cambiarPares, descontarPares, devolverPares, buscarPedido, comando, leer, leerVarias, guardar, guardarSiNoExiste, agregarPedido, listarPedidos, actualizarPedido };

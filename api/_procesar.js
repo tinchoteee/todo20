@@ -129,11 +129,31 @@ async function moverStock(productos, numero, signo = 1) {
   return stock;
 }
 
+// La base de datos no responde: la venta está cobrada pero todavía no se puede registrar. El local se entera igual.
+async function avisarVentaSinRegistrar(pago) {
+  if (!process.env.RESEND_API_KEY || !process.env.AVISOS_EMAIL) return;
+  const m = pago.metadata || {}, c = m.cliente || {};
+  const numero = m.pedido || pago.external_reference || String(pago.id);
+  try {
+    await mandarEmail({
+      para: process.env.AVISOS_EMAIL, clave: `sin-base-${pago.id}`,
+      asunto: `⚠️ Venta cobrada sin registrar ${numero} - ${pesos(pago.transaction_amount)}`,
+      html: `<h2>Venta cobrada: ${esc(numero)}</h2>
+        <p>Mercado Pago cobró <b>${pesos(pago.transaction_amount)}</b> (pago N° ${esc(pago.id)}), pero la base de datos no responde: todavía no figura en el editor, no se descontó el stock ni se creó el envío.</p>
+        <p>Cuando la base vuelva a andar se puede registrar sola: antes de crear el envío a mano, fijate si ya te llegó el email "Nueva venta ${esc(numero)}".</p>
+        <h3>Productos</h3><ul>${(Array.isArray(m.detalle) ? m.detalle : []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
+        <h3>Cliente</h3><p>${esc(c.nombre)}<br>Tel: ${esc(c.telefono)}<br>${esc(c.email)}</p>
+        <h3>Entrega</h3><p>${textoEntrega(m.entrega || {})}</p>`
+    });
+  } catch (e) { console.error("No se pudo avisar la venta sin registrar", numero, e.message); }
+}
+
 async function procesarPagoAprobado(pago) {
   // Mercado Pago puede avisar varias veces del mismo pago: se procesa una sola vez
-  if (db.hayDB() && !(await db.guardarSiNoExiste(`${M.pre}pago:${pago.id}`, { fecha: new Date().toISOString() }))) {
-    return false;
-  }
+  let nuevo = true;
+  try { if (db.hayDB()) nuevo = await db.guardarSiNoExiste(`${M.pre}pago:${pago.id}`, { fecha: new Date().toISOString() }); }
+  catch (err) { await avisarVentaSinRegistrar(pago); throw err; }   // Mercado Pago vuelve a avisar más tarde y ahí se registra
+  if (!nuevo) return false;
 
   const m = pago.metadata || {};
   const cliente = m.cliente || {};

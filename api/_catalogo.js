@@ -20,7 +20,7 @@ async function cargarExtra(forzar) {
   if (!forzar && extraCache && Date.now() < extraHasta) return extraCache;
   if (!db.hayDB()) return usarExtra(null);
   try { return usarExtra(await db.leer(M.pre + "extra", null)); }
-  catch (e) { console.error("No se pudieron leer los productos nuevos", e.message); return extraCache || usarExtra(null); }
+  catch (e) { console.error("No se pudieron leer los productos nuevos", e.message); if (forzar) throw e; return extraCache || usarExtra(null); }
 }
 
 // Aumentos generales de precios: los precios de productos.js se suben a mano; los que el dueño cargó
@@ -137,28 +137,61 @@ async function aplicarStockFijo() {
   }
 }
 
-// Precios y agotados del editor + los pares que hay de cada talle
-async function leerAjustes() {
-  let ajustes = {}, pares = {};
+// Tareas de una sola vez (aumentos, precios y stock fijados): cada una deja un "candado" en la base.
+// Se miran todos juntos en la misma lectura de los ajustes; cuando ya están todos, esta instancia no los vuelve a mirar.
+// (Antes se intentaba crear cada candado en cada visita: ~35 comandos por lectura, y el 2026-12-26 se agotó el límite de Upstash.)
+const candados = () => [
+  ...AUMENTOS.map(x => `${M.pre}aumento:${x.id}`),
+  ...PRECIOS_FIJOS.map(x => `${M.pre}precio-fijo:${x.id}`),
+  ...STOCK_FIJO.map(x => `${M.pre}stock-fijo:${x.id}`),
+  ...BASE.filter(p => !p.oculto && M.vende(p)).flatMap(p => (p.colores || [])
+    .filter(c => (c.stockInicial || p.stockInicial) > 0 && !c.oculto).map(c => `${M.pre}stock-inicial:${p.id}:${c.id}`))
+];
+let tareasHechas = false, reintentarTareas = 0;
+async function hacerTareas() {
+  reintentarTareas = Date.now() + 60000;   // si alguna falla, se reintenta recién al minuto
   try { await aplicarAumentos(); } catch (e) { console.error("No se pudo aplicar el aumento", e.message); }
   try { await aplicarPreciosFijos(); } catch (e) { console.error("No se pudo fijar el precio", e.message); }
   try { await aplicarStockFijo(); } catch (e) { console.error("No se pudo fijar el stock", e.message); }
   try { await aplicarStockInicial(); } catch (e) { console.error("No se pudo cargar el stock inicial", e.message); }
-  try { ajustes = await db.leer(M.pre + "ajustes", {}) || {}; }
-  catch (e) { console.error("No se pudieron leer los ajustes", e.message); }
-  try { pares = await db.leerPares(); }
-  catch (e) { console.error("No se pudieron leer los pares", e.message); }
-  const extra = await cargarExtra(true);
-  return { ...ajustes, pares, extra };
 }
 
+// Una lectura completa: 2 comandos (ajustes + productos nuevos + candados, y los pares)
+async function leerTodo() {
+  const mirar = tareasHechas ? [] : candados();
+  const [[ajustes, extra, ...hechas], pares] = await Promise.all([
+    db.leerVarias([M.pre + "ajustes", M.pre + "extra", ...mirar]), db.leerPares()
+  ]);
+  if (hechas.every(Boolean)) tareasHechas = true;
+  return { ajustes: ajustes || {}, extra, pares };
+}
+
+// Precios y agotados del editor + los pares que hay de cada talle.
+// Si la base no responde: con { estricto: true } (editor) da error, para no mostrar ni guardar datos vacíos;
+// si no, devuelve lo último que se leyó, o { fallo: true } si nunca se pudo leer.
+let ultimo = null;
+async function leerAjustes({ estricto } = {}) {
+  if (!db.hayDB()) return { pares: {}, extra: usarExtra(null) };
+  try {
+    let d = await leerTodo();
+    if (!tareasHechas && Date.now() > reintentarTareas) { await hacerTareas(); d = await leerTodo(); }
+    ultimo = { ...d.ajustes, pares: d.pares, extra: usarExtra(d.extra) };
+    return ultimo;
+  } catch (e) {
+    console.error("No se pudieron leer los ajustes", e.message);
+    if (estricto) throw e;
+    return ultimo || { pares: {}, extra: extraCache || usarExtra(null), fallo: true };
+  }
+}
+
+let leyendo = null;   // si llegan dos pedidos juntos, comparten la misma lectura
 async function productosActuales() {
   if (cache && Date.now() < cacheHasta) return cache;
-  const ajustes = await leerAjustes();
+  const ajustes = await (leyendo = leyendo || leerAjustes().finally(() => { leyendo = null; }));
   cache = aplicarAjustes(CATALOGO.productos.filter(M.vende), ajustes);   // sin los que esta marca no vende
   cacheHasta = Date.now() + 5000;
   return cache;
 }
-const olvidarCache = () => { cacheHasta = 0; extraHasta = 0; };
+const olvidarCache = () => { cacheHasta = 0; leyendo = null; extraHasta = 0; };
 
 module.exports = { productosActuales, leerAjustes, olvidarCache, cargarExtra, usarExtra };

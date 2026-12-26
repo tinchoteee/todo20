@@ -6,9 +6,12 @@ module.exports = async function handler(req, res) {
   if (q.op === "salud") return require("./_salud.js")(req, res);   // /api/salud (ver vercel.json)
   if (q.op === "fondo") return require("./_fondo.js").handler(req, res);   // GitHub Actions: foto para cambiarle el fondo
   if (q.op === "foto") return foto(String(q.k || ""), res);        // /f/<código>.jpg (ver vercel.json)
-  // Se guarda 15 segundos en la red de Vercel: los cambios del editor se ven casi al instante
-  res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
-  return res.status(200).json(await leerAjustes());
+  const ajustes = await leerAjustes();
+  // Sin base de datos no se manda un stock vacío (volverían a verse agotados y sacados): la página usa el último que tenía
+  if (ajustes.fallo) { res.setHeader("Cache-Control", "no-store"); return res.status(503).json({ error: "Stock no disponible" }); }
+  // Se guarda 30 segundos en la red de Vercel: los cambios del editor se ven casi al instante
+  res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+  return res.status(200).json(ajustes);
 };
 
 // Fotos subidas desde el editor: se guardan en la base de datos y se sirven desde acá.
