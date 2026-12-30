@@ -592,7 +592,69 @@ function pintarProducto() {
   else if (colSel && colAgotado(colSel)) $("#pAcciones").innerHTML = `<button class="btn btn-negro" disabled>Agotado en ${esc(colSel.nombre)}</button>` + (WHATSAPP ? botonWa("Consultar por WhatsApp") : "");
   else if (tienePrecio) $("#pAcciones").innerHTML = `<button class="btn btn-negro" id="agregarBtn">Agregar al carrito</button>` + (WHATSAPP ? botonWa("Consultar por WhatsApp") : "");
   else $("#pAcciones").innerHTML = botonWa("Consultar precio por WhatsApp");
+  pintarDudas(p, colSel, base);
 }
+
+// ---------- "Resolvé tus dudas acá" en la página de producto (2026-12-30, pedido del dueño: "que la página venda sola") ----------
+// Las respuestas salen de los datos reales (stock, precios, envío y promos de productos.js y del editor): nada inventado.
+// Cada una: t = pregunta, r = respuesta (HTML), k = palabras con las que la gente la busca en el casillero.
+function dudasDe(p, colSel, base) {
+  const cols = p.colores || [], dias = ENVIO.diasEstimados, gratis = ENVIO.gratisDesde, pct = transf && transf.porcentaje;
+  const enColor = colSel ? " en " + esc(colSel.nombre) : "";
+  const hay = c => p.agotado ? [] : p.talles.filter(t => talleDisponible(p, c, t));
+  const libres = hay(colSel ? colSel.id : null);
+  const otros = cols.filter(c => (!colSel || c.id !== colSel.id) && hay(c.id).length);
+  const local = CATALOGO.local.direccion;
+  return [
+    { id: "stock", t: "¿Hay stock de mi talle?", k: "stock talle talles numero quedan stock disponible color colores 35 36 37 38 39 40 41 42 43 44 45",
+      r: (libres.length ? `Sí${enColor} tenemos ${libres.length === 1 ? "el talle" : "los talles"} <b>${libres.join(", ")}</b>.` : `Ahora no quedan pares${enColor}.`)
+        + (otros.length ? ` También viene en ${otros.map(c => `${esc(c.nombre)} (${hay(c.id).join(", ")})`).join("; ")}.` : "")
+        + " Lo que ves en la página es lo que hay: si te deja agregarlo al carrito, está disponible." },
+    { id: "talle", t: "¿Y si no me queda bien?", k: "cambio cambiar cambios devolver devolucion queda quedan chico grande calce calza horma talle fallado garantia equivoco",
+      r: `Lo cambiás. Tenés <b>30 días</b> desde que lo recibís, sin uso y en su caja original. Si es por talle, el envío de vuelta corre por tu cuenta; si llegó fallado, no pagás nada. Si estás cerca, también podés venir a probártelo al local.` },
+    { id: "envio", t: "¿Cuánto sale el envío?", k: "envio envios cuesta sale costo mandan enviar interior provincia correo gratis domicilio sucursal",
+      r: `${gratis > 0 ? (base >= gratis ? "<b>Este modelo ya tiene envío gratis.</b> " : `<b>Gratis en compras desde ${pesos(gratis)}.</b> Si comprás menos, depende`) : "Depende"}${gratis > 0 && base >= gratis ? "" : ` de tu localidad: <button type="button" class="link" data-ir-envio>calculalo acá</button> y ves el precio antes de comprar.`} Enviamos a todo el país por correo, a tu casa o a una sucursal.` },
+    { id: "llega", t: "¿Cuándo me llega?", k: "llega llegar cuando tarda demora dias tiempo fecha entrega seguimiento seguir despachan",
+      r: `${p.agotado ? "" : fechaLlegada() + " (estimado, por correo). "}Despachamos dentro de las 48 horas hábiles de acreditado el pago${dias && dias.max ? ` y en total suele tardar entre ${dias.min} y ${dias.max} días hábiles según la zona` : ""}. Te llega el número de seguimiento por email.` },
+    { id: "pago", t: "¿Cómo puedo pagar?", k: "pago pagar cuotas tarjeta credito debito transferencia mercado efectivo descuento promo promocion precio cuanto",
+      r: `Con tarjeta de crédito, débito o dinero en cuenta de Mercado Pago (las cuotas disponibles aparecen al pagar).${pct ? ` O por transferencia con <b>${pct}% OFF</b>${base > 0 ? `: te queda en <b>${pesos(Math.round(base * (100 - pct) / 100))}</b>` : ""}.` : ""}${PACK ? ` Y llevando ${PACK.pares} pares tenés ${PACK.porcentaje}% OFF en los dos.` : ""}` },
+    { id: "retiro", t: "¿Puedo verlo o retirarlo en el local?", k: "local retiro retirar buscar probar probarme probarmelo ver direccion donde estan ubicacion ramos mejia",
+      r: `Sí. Estamos en <b>${esc(local)}</b>. Podés comprar online y retirarlo <b>gratis</b>: te avisamos cuando está listo. <a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(local + ", Buenos Aires")}" target="_blank" rel="noopener">Ver en el mapa</a>` },
+    { id: "seguro", t: "¿Es seguro comprar acá?", k: "seguro segura confianza confiable estafa real verdad datos existe",
+      r: `Sí. Somos una zapatería con local a la calle en ${esc(local)}. El pago con tarjeta lo procesa Mercado Pago: los datos de tu tarjeta nunca nos llegan. Al comprar te queda tu número de pedido.` },
+    p.desc && { id: "como", t: "¿Cómo es este modelo?", k: "material cuero gamuza ecocuero taco plataforma suela base alto comodo comoda describir plantilla", r: esc(p.desc)
+      + (/cuero|gamu|goma|jean|raffia|charol/i.test(p.desc) || !WHATSAPP ? "" : ` ¿Querés confirmar el material? <a class="link" href="${wa(`¡Hola ${MARCA.nombre}! ¿De qué material es ${p.nombre}?`)}" target="_blank" rel="noopener">Preguntanos</a>`) }
+  ].filter(Boolean);
+}
+function pintarDudas(p, colSel, base) {
+  const caja = $("#pDudasLista"); if (!caja) return;
+  const otro = caja.dataset.id !== String(p.id);
+  const abiertas = otro ? [] : [...caja.querySelectorAll("details[open]")].map(d => d.dataset.duda);
+  if (otro) { $("#pDudaIn").value = ""; $("#pDudaRes").innerHTML = ""; }
+  caja.dataset.id = p.id;
+  caja.innerHTML = dudasDe(p, colSel, base).map(d => `<details data-duda="${d.id}"${abiertas.includes(d.id) ? " open" : ""}><summary>${d.t}</summary><p>${d.r}</p></details>`).join("");
+}
+// Casillero "Escribí tu duda": abre la respuesta que más coincide; si no hay ninguna, ofrece WhatsApp con la pregunta ya escrita
+function buscarDuda(texto, dudas) {
+  const pal = sinAcentos(texto).split(/[^a-z0-9]+/).filter(w => w.length > 1);
+  let mejor = null, puntos = 0;
+  dudas.forEach(d => { const claves = d.k.split(" "); const n = pal.filter(w => claves.includes(w)).length; if (n > puntos) { puntos = n; mejor = d; } });
+  return mejor;
+}
+$("#pDudaForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const p = producto(sel.id), texto = $("#pDudaIn").value.trim(); if (!p || !texto) return;
+  const colSel = colorDe(p, sel.color);
+  const d = buscarDuda(texto, dudasDe(p, colSel, colSel ? precioDe(p, colSel.id) : (rangoDe(p) || {}).min));
+  $("#pDudaRes").innerHTML = d ? `<b>${d.t}</b><p>${d.r}</p>`
+    : `<p>Esa no la tenemos respondida acá.${WHATSAPP ? ` <a class="link" href="${wa(`¡Hola ${MARCA.nombre}! Tengo una duda sobre ${p.nombre}: ${texto}`)}" target="_blank" rel="noopener">Preguntanos por WhatsApp</a>` : ""}</p>`;
+});
+$("#pDudas").addEventListener("click", e => {
+  if (!e.target.closest("[data-ir-envio]")) return;
+  $("#calcForm").scrollIntoView({ block: "center", behavior: SIN_MOVIMIENTO ? "auto" : "smooth" });
+  $("#calcCP").focus({ preventScroll: true });
+});
+$("#irADudas").addEventListener("click", () => $("#pDudas").scrollIntoView({ block: "start", behavior: SIN_MOVIMIENTO ? "auto" : "smooth" }));
 $("#vista-producto").addEventListener("click", e => {
   const p = producto(sel.id); if (!p) return;
   const f = e.target.closest("[data-foto]");
