@@ -116,13 +116,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <p class="sub">Tocá un producto para ver fotos, colores y talles.</p>
         <form class="buscador" id="buscador" role="search">
           <input class="in" type="search" id="buscar" placeholder="Buscá: sandalias, negro, plataforma…" aria-label="Buscar productos" autocomplete="off" enterkeyhint="search">
-          <select class="in" id="fTalle" aria-label="Filtrar por talle"></select>
           <select class="in" id="fOrden" aria-label="Ordenar">
             <option value="">Ordenar</option>
             <option value="menor">Menor precio</option>
             <option value="mayor">Mayor precio</option>
           </select>
         </form>
+        <div class="tu-talle">
+          <p id="tuTalleLbl"><b>¿Qué talle calzás?</b> <span>Mirá lo que hay en tu número.</span></p>
+          <div class="talles" id="talleInicio" role="group" aria-labelledby="tuTalleLbl"></div>
+        </div>
         <div class="cats" id="cats" role="group" aria-label="Filtrar por categoría"></div>
         <p class="filtro-info" id="filtroInfo" aria-live="polite" hidden></p>
         <div class="grilla" id="grilla"></div>

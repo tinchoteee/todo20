@@ -472,7 +472,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-ite
 }
 
 /* Buscador, filtro por talle y orden */
-.buscador{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-bottom:14px}
+.buscador{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:14px}
 .buscador select{width:auto;padding-right:34px}
 .filtro-info{margin:0 0 16px;color:var(--tinta-2);font-size:15px}
 .btn-buscar{color:var(--tinta);text-decoration:none}
@@ -486,8 +486,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-ite
 .barra-compra .btn{width:auto;flex:none;padding:12px 18px}
 body.con-barra .flotante{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){
-  .buscador{grid-template-columns:1fr 1fr}
-  .buscador input{grid-column:1/-1}
+  .buscador{grid-template-columns:1fr 136px}
   .buscador select{width:100%}
   .top .wrap{gap:10px}
   .btn-buscar{margin-left:auto}
@@ -821,3 +820,9 @@ body.con-visor{overflow:hidden}
 .dudas .link{font:inherit;font-weight:700;color:var(--rosa-osc)}
 .ir-dudas{justify-self:start;text-align:left;font-size:15px;min-height:32px}
 @media(max-width:480px){.dudas-fila{grid-template-columns:1fr}.dudas-fila .btn{width:100%}}
+/* "¿Qué talle calzás?" arriba del catálogo (2026-12-30) */
+.tu-talle{margin-bottom:16px}
+.tu-talle p{margin:0 0 8px;font-size:15px}
+.tu-talle p span{color:var(--tinta-2)}
+.cat small{font-size:.82em;font-weight:500;opacity:.75}
+@media(max-width:760px){.tu-talle .talles{display:flex;flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px 6px;scrollbar-width:none}.tu-talle .talles::-webkit-scrollbar{display:none}.tu-talle .talle{flex:none}}
