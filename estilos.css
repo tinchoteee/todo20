@@ -807,3 +807,17 @@ body.con-visor{overflow:hidden}
   .estrellas.anim i.llena{opacity:1;transform:none}
   .op-estrellas button[aria-pressed="true"],.fav.late .ic{animation:none}
 }
+
+/* "Resolvé tus dudas acá" en la página de producto (2026-12-30) */
+.dudas{display:grid;gap:12px;scroll-margin-top:90px}
+.dudas h2{margin:0;font-size:24px}
+.dudas-fila{display:grid;grid-template-columns:1fr auto;gap:8px}
+.dudas-fila .btn{width:auto;padding-block:11px}
+.dudas-res:empty{display:none}
+.dudas-res{background:var(--rosa-suave);border-radius:14px;padding:14px 16px}
+.dudas-res p{margin:4px 0 0}
+.dudas-res>p:first-child{margin:0}
+.dudas .faq{gap:8px}
+.dudas .link{font:inherit;font-weight:700;color:var(--rosa-osc)}
+.ir-dudas{justify-self:start;text-align:left;font-size:15px;min-height:32px}
+@media(max-width:480px){.dudas-fila{grid-template-columns:1fr}.dudas-fila .btn{width:100%}}
