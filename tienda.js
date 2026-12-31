@@ -405,18 +405,22 @@ function filtrados() {
   const precio = p => (rangoDe(p) || {}).min || Infinity;
   return PRODUCTOS
     .filter(enCatActual)
-    .filter(p => !filtro.talle || (p.talles.includes(filtro.talle) && talleDisponible(p, null, filtro.talle)))
+    .filter(p => !filtro.talle || conTalle(p, filtro.talle))
     .filter(p => { if (!palabras.length) return true;
       const donde = sinAcentos([p.nombre, p.desc, nombreCat(p.cat), busquedaCat(p.cat), ...(p.colores || []).filter(c => !c.agotado).map(c => c.nombre)].join(" "));
       return palabras.every(w => donde.includes(w)); })
     .sort((a, b) => a.agotado - b.agotado || (filtro.orden === "menor" ? precio(a) - precio(b) : filtro.orden === "mayor" ? (precio(b) === Infinity ? -1 : precio(b)) - (precio(a) === Infinity ? -1 : precio(a)) : orden(a) - orden(b)));
 }
 {
-  const talles = [...new Set(PRODUCTOS.flatMap(p => p.talles))].sort((a, b) => a - b);
-  $("#fTalle").innerHTML = `<option value="">Talle</option>` + talles.map(t => `<option value="${t}">Talle ${t}</option>`).join("");
   let espera;
   $("#buscar").addEventListener("input", e => { clearTimeout(espera); espera = setTimeout(() => { filtro.texto = e.target.value.trim(); pintarCatalogo(); }, 180); });
-  $("#fTalle").addEventListener("change", e => { filtro.talle = +e.target.value || 0; pintarCatalogo(); });
+  // "¿Qué talle calzás?": un toque y quedan solo los modelos con stock en ese talle; otro toque lo saca
+  $("#talleInicio").addEventListener("click", e => {
+    const b = e.target.closest("[data-talle]"); if (!b) return;
+    filtro.talle = filtro.talle === +b.dataset.talle ? 0 : +b.dataset.talle;
+    pintarCatalogo();
+    const nuevo = $(`#talleInicio [data-talle="${b.dataset.talle}"]`); if (nuevo) nuevo.focus({ preventScroll: true });
+  });
   $("#fOrden").addEventListener("change", e => { filtro.orden = e.target.value; pintarCatalogo(); });
   $("#buscador").addEventListener("submit", e => { e.preventDefault(); $("#buscar").blur(); if (filtro.texto) medir("Search", { search_string: filtro.texto }); });
   $("#catalogo").addEventListener("click", e => {
@@ -431,13 +435,21 @@ function filtrados() {
   });
 }
 
+const conTalle = (p, t) => !p.agotado && (!t || (p.talles.includes(t) && talleDisponible(p, null, t)));
+function pintarTalles() {
+  const caja = $("#talleInicio"), corrido = caja.scrollLeft;
+  const talles = [...new Set(PRODUCTOS.flatMap(p => p.talles))].sort((a, b) => a - b).filter(t => t === filtro.talle || PRODUCTOS.some(p => conTalle(p, t)));
+  caja.innerHTML = talles.map(t => `<button type="button" class="talle" data-talle="${t}" aria-pressed="${filtro.talle === t}" aria-label="Talle ${t}">${t}</button>`).join("");
+  caja.scrollLeft = corrido;
+}
 function pintarCats() {
   // "Favoritos" va al lado de "Todo" (en el celu la fila se desliza y al final no se vería)
   const fav = FAVS.size ? `<button class="cat cat-fav" data-cat="favoritos" aria-pressed="${catActual === "favoritos"}">${ICONO.corazon} Favoritos (${FAVS.size})</button>` : "";
-  $("#cats").innerHTML = CATS.map(c => `<button class="cat" data-cat="${c.id}" aria-pressed="${c.id === catActual}">${c.nombre}</button>${c.id === "todo" ? fav : ""}`).join("");
+  $("#cats").innerHTML = CATS.map(c => `<button class="cat" data-cat="${c.id}" aria-pressed="${c.id === catActual}">${c.nombre} <small>${PRODUCTOS.filter(p => (c.id === "todo" || p.cat === c.id) && conTalle(p, filtro.talle)).length}</small></button>${c.id === "todo" ? fav : ""}`).join("");
 }
 function pintarCatalogo() {
   if (catActual === "favoritos" && !FAVS.size) catActual = "todo";
+  pintarTalles();
   pintarCats();
   // Agrupados por categoría; los agotados van al final
   const orden = p => CATS.findIndex(c => c.id === p.cat);
@@ -514,7 +526,13 @@ function mostrarProducto(id, colorPedido) {
   if (!p) { if (!stockListo) { productoPendiente = true; return; } location.hash = ""; return; }
   if (sel.id !== id) medir("ViewContent", { content_ids: [String(id)], content_name: p.nombre, content_type: "product", value: (rangoDe(p) || {}).min || 0 });
   const pedido = (p.colores || []).some(c => c.id === colorPedido) ? colorPedido : null;
-  if (sel.id !== id) Object.assign(sel, { id, color: pedido || colorInicial(p), talle: null, foto: null });
+  // Si ya eligió su talle en el inicio, el producto abre con ese talle marcado (y en un color que lo tenga)
+  if (sel.id !== id) {
+    const t = conTalle(p, filtro.talle) ? filtro.talle : 0;
+    const conEse = t && !pedido ? (p.colores || []).find(c => talleDisponible(p, c.id, t)) : null;
+    const color = pedido || (conEse ? conEse.id : colorInicial(p));
+    Object.assign(sel, { id, color, talle: t && talleDisponible(p, color, t) ? t : null, foto: null });
+  }
   document.title = `${p.nombre} | ${busquedaCat(p.cat)} en Ramos Mejía | ${MARCA.nombreLargo}`;
   seoPagina(p);
   $("#migas").innerHTML = `<a href="#">Inicio</a> / <a href="${linkCat(p.cat)}" data-ruta="cat/${p.cat}">${esc(nombreCat(p.cat))}</a> / ${esc(p.nombre)}`;
@@ -535,6 +553,7 @@ function mostrarProducto(id, colorPedido) {
 }
 function pintarProducto() {
   const p = producto(sel.id);
+  if (sel.talle && !talleDisponible(p, sel.color, sel.talle)) sel.talle = null;   // se vendió mientras miraba
   const cols = p.colores || [];
   // Galería: una foto por color (y la foto general si la hay)
   const fotos = [];
